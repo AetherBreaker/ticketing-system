@@ -68,10 +68,11 @@ says otherwise.
     carelessness.
 18. **Project layout** (owner, 2026-11-24): one Python package, `src/ticketing_system/`, holding the Django project
     (`settings.py`, `urls.py`, `api.py` joining each app's API routes, and `__main__.py`, which applies migrations
-    and then runs the web server or the worker) and four apps: `accounts` (people, roles, teams, account modes,
+    and then runs the web server or the worker) and five apps: `accounts` (people, roles, teams, account modes,
     sign-in pages), `tasks` (projects, tasks and steps, checklists, comments, photos, history, templates, repeats),
-    `automations` (the engine, the editor's file format and its `ast` check, Python imports, the scheduler) and
-    `mail` (outgoing email, Zoho inbox intake). The React app is in `frontend/`, with the mode definitions in
+    `automations` (the engine, the editor's file format and its `ast` check, Python imports, the scheduler),
+    `datasources` (every data source, the Zoho inbox included; decision 21, amended 2026-11-30) and `mail` (outgoing
+    email). The React app is in `frontend/`, with the mode definitions in
     `frontend/src/modes/`, since a mode only changes the interface and the server only records each account's
     mode. Server tests in `tests/`, Playwright in `tests/e2e/`.
 19. **Tooling** (Claude's calls, approved by the owner, 2026-11-24): Django 6.1 (Python 3.14 and 3.15); gunicorn with
@@ -81,10 +82,23 @@ says otherwise.
 20. **Non-photo attachments** (Claude's proposal, approved by the owner, 2026-11-24; R2.8): any file type, each with
     a hard size cap (about 10 MB to start), stored like photos; only images are re-encoded. The cap and any refused
     types are learned from use (R12 item 7).
+21. **Data sources** (owner's design, with Claude's refinements, approved by the owner, 2026-11-30; part of the
+    automation design): a data source is somewhere a value comes from, and templates read named values from them.
+    Each template has two of its own: its input fields, and live-state inputs (a value a task asks for before it can
+    be completed, such as an install date). Every way a template starts fills its input fields: typed by a person,
+    prefilled for a schedule, or taken from the firing event's data (an email's sender, subject and body), so one
+    template can start several ways. A value read from a source stays linked for the run: when it changes, the
+    attribute changes and dates counted from it move; input fields stay editable during the run. Computation belongs
+    to the source, across the boundary, which may compute a value afresh each time it's read (owner's amendment);
+    a template only takes an attribute plus or minus a fixed offset. Stores, people and teams are data sources too.
+    Each source is one module in the app, written against a small fixed interface and added by release, never
+    imported live (R10.7); its settings (credentials, which inbox) are data administrators set. Store shipment dates
+    (R2.15) come from a source added after the first release.
 
 ## Open
 
-1. **Automation design** (R4.5): its own discussion, under the owner's criteria.
+1. **Automation design** (R4.5): its own discussion, under the owner's criteria. Data sources are settled (decision
+   21); templates and execution are in discussion.
 2. `aeth_ext` in the app process (alerts, central logging, healthchecks.io ping).
 3. Coolify server upgrade: currently 2 GB with heavy swap use; storage needs room for photos (decision 17).
 4. **Python 3.15 port** (owner interested, for PEP 810 lazy imports; not now). 3.15.0 shipped 2026-10-09; uv publishes
