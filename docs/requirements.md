@@ -60,6 +60,18 @@ How these are met (the stack, devkit) is recorded in [decisions.md](decisions.md
        sent.
     4. Email intake is part of the first release. A store interface other than email comes some time after it and
        must not hold it up.
+14. **R2.14** Dates counted from other dates **(owner, 2026-11-30)**:
+    1. A subtask's due date and reminders can be an offset from the main task's core date, such as a store's opening
+       date.
+    2. A date can be unknown at first and added later, possibly by a task whose job is to find it out. Example: the
+       software install, scheduled with the provider once all hardware is at the store and hooked up; once it's
+       scheduled, many other subtasks fall due relative to the install date rather than the opening date.
+15. **R2.15** Shipments between the warehouse and the stores **(owner, 2026-11-30)**: a way to collect and maintain how
+    long shipments take from the warehouse to each store and back, with FedEx and UPS integration for the stores that
+    ship through them. Hardware sent to a store gets a check-in around its expected arrival, to make sure it was set
+    up, and reminders until the replaced broken hardware is sent back.
+16. **R2.16** NinjaOne, the company's RMM, opens tasks when certain conditions fire and closes them automatically when
+    the conditions clear. **(owner, 2026-11-30)**
 
 ## 3. Reminders
 
@@ -107,6 +119,10 @@ All by email at minimum. **(owner, 2026-11-20)**
       checked by parsing it with `ast`. **(owner, 2026-11-24)**
    6. Builders: likely administrators only. **(owner leaning)** Importing Python files is always administrators only,
       whoever can use the editor. **(owner, 2026-11-24)**
+   7. Examples to build **(owner, 2026-11-30)**: a store opening's whole structure (R2.7), assigned across
+      departments, with some pieces firing further automations when completed; a manager termination, whose filled-in
+      form becomes a ticket with a button that approves the termination and fires automations that reset passwords
+      and the like; hardware shipments (R2.15); weekly lists for stores and office staff (R3.2).
 
 ## 5. Simplicity
 
