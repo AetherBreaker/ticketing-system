@@ -123,8 +123,10 @@ proposals, **(Claude)** Claude's proposals awaiting approval.
       calling automations.
    2. Events are moments, seen only as they happen: a button pressed, a time reached, an email arriving, a form
       submitted. An event starts a template (decision 21) or runs the automations bound to it; it never wakes a run.
-   3. A source offers each thing as one or the other, never both. Time is always an event: the scheduler runs bound
-      automations at a time or on a cron, so the scheduler's ticks are events, not values.
+   3. A source offers each thing as one or the other, never both. Time: within a template, time wakes the run
+      through wake-up requests (item 14); the scheduler runs automations directly only for system-wide jobs that
+      belong to no template (item 4). (Revised 2026-12-01: Claude first proposed time as always an event, which
+      conflicts with the owner's wake-up requests.)
    4. Alternative, simpler: no main and no wakes; everything is an automation bound to an event, a value change
       counting as one. One mechanism, but a template's logic is scattered across bindings and nothing sees the whole
       run at once.
@@ -150,28 +152,30 @@ proposals, **(Claude)** Claude's proposals awaiting approval.
 
 13. A run claims specific values from data sources, not whole sources; a change to a claimed value wakes the run,
     which runs main. **(owner, 2026-11-30)**
-14. The scheduler implements the data source protocol and offers ready-made ticks (second, minute, hour, day, month).
-    **(owner, 2026-11-30)** Automations can run straight off the scheduler. **(owner, 2026-12-01)** Under item 3,
-    the earlier way of acting at a time (the scheduler sets an attribute only that run has, waking it) goes.
+14. The scheduler implements the data source protocol. **(owner, 2026-11-30)** A template can ask it for a wake-up at
+    a time or on a cron schedule; the scheduler binds every template that asked for the same time or cron to the same
+    internal attribute, so wake-ups are batched. Such attributes are internal to the scheduler, not a data source
+    feature. Automations can run straight off the scheduler. **(owner, 2026-12-01)** The ready-made ticks (second,
+    minute, hour, day, month; owner, 2026-11-30) and the cron compound are a second way to wake on a schedule beside
+    a cron request, so they're dropped. **(Claude)**
 15. A run wakes on all its declared attributes by default; a template can opt any out. **(owner, 2026-12-01)**
-16. Compounds: a set of attributes plus a Python function; it fires only when the function says the combination is
-    met. A prebuilt cron compound takes the scheduler's ticks and a cron string. **(owner, 2026-12-01)** Under item 3,
-    compounds over values wake runs and compounds over time are scheduler events for bindings.
-17. Compounds are matched and batched: the same function over the same attributes from the same sources is called
-    once and its result used by every template that declared it; declaration order is irrelevant.
-    **(owner, 2026-12-01)**
-18. Matching is on what each attribute is (source and value) plus the compound's settings (a cron string), not the
-    name a template gives it. The function gets its attributes by name, sees only them (current values, which one
-    changed) and depends only on them, so it's evaluated without loading any run and never calls out. Prebuilt time
-    compounds set one timer for their next match instead of checking every tick. **(Claude)**
+16. Compounds: a set of data source attributes plus a Python function; it fires only when the function says the
+    combination is met. Never built from attributes unique to a template or run. **(owner, 2026-12-01)**
+17. Compounds are matched and batched: the same compound is called once and its result used by every template that
+    declared it. The same compound means the same set of attribute names, the same compound function, and the same
+    extra parameters passed to it, if it takes any; declaration order is irrelevant. Attributes are always declared
+    prefixed with their source: `datasource.attribute`. **(owner, 2026-12-01)**
+18. A compound function gets its attributes by name, sees only them (current values, which one changed) and depends
+    only on them, so it's evaluated without loading any run and never calls out. **(Claude)**
 19. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
     are fresh from the source; declared values are read from the run's stored copy, updated when the source reports a
     change. **(Claude)**
 20. A wake skips the parts of main it doesn't concern. **(owner, 2026-11-30)** Main is told which values changed; the
     editor builds main as sections, each headed by the values it's about, and runs only those whose values changed.
     **(Claude)**
-21. A prebuilt "at" compound: an attribute plus or minus an offset (3 days before the opening date), one timer, moved
-    when the date moves. The editor offers only prebuilt compounds; custom compound functions are for advanced
+21. A wake-up request is a fixed time, a cron, or an attribute plus or minus an offset (3 days before the opening
+    date); for the last, the engine re-registers it whenever the attribute changes. The scheduler sets one timer per
+    distinct request. The editor offers only prebuilt compounds; custom compound functions are for advanced
     automations. **(Claude)**
 22. Moving a due date may need a wake. **(owner raised, 2026-12-01: needs discussion)** Proposal: a run's own tasks'
     values (due date, done, assignees) count as declared; moving a due date, by its attribute or by hand, is a value
