@@ -157,7 +157,7 @@ proposals, **(Claude)** Claude's proposals awaiting approval.
     internal attribute, so wake-ups are batched. Such attributes are internal to the scheduler, not a data source
     feature. Automations can run straight off the scheduler. **(owner, 2026-12-01)** The ready-made ticks (second,
     minute, hour, day, month; owner, 2026-11-30) and the cron compound are a second way to wake on a schedule beside
-    a cron request, so they're dropped. **(Claude)**
+    a cron request; proposed: drop them. **(Claude)**
 15. A run wakes on all its declared attributes by default; a template can opt any out. **(owner, 2026-12-01)**
 16. Compounds: a set of data source attributes plus a Python function; it fires only when the function says the
     combination is met. Never built from attributes unique to a template or run. **(owner, 2026-12-01)**
