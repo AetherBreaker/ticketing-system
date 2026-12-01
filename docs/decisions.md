@@ -98,8 +98,87 @@ says otherwise.
 ## Open
 
 1. **Automation design** (R4.5): its own discussion, under the owner's criteria. Data sources are settled (decision
-   21); templates and execution are in discussion.
+   21); the rest is in discussion, recorded below.
 2. `aeth_ext` in the app process (alerts, central logging, healthchecks.io ping).
 3. Coolify server upgrade: currently 2 GB with heavy swap use; storage needs room for photos (decision 17).
 4. **Python 3.15 port** (owner interested, for PEP 810 lazy imports; not now). 3.15.0 shipped 2026-10-09; uv publishes
    a `python3.15-trixie-slim` image; devkit-container's template hard-codes the 3.14 base image.
+
+## Automation design: in discussion
+
+Nothing here is settled until the owner approves it; approved parts move to Settled. **(owner)** marks the owner's
+proposals, **(Claude)** Claude's proposals awaiting approval.
+
+### Templates
+
+1. Templates are always what fires; tasks hold a running template's live state (a run). The template owns time.
+   **(owner, 2026-11-30)**
+2. A template declares named attributes and where each is filled from (decision 21); its tasks' due dates and
+   reminders are an attribute plus or minus an offset. **(owner)**
+3. A template imports automations, which reference its attributes and act only within that run. **(owner)**
+4. A one-off task runs a built-in single-task template, so timing has one home. **(Claude)**
+5. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude)**
+6. A template is started by a person, a schedule, a data source's event, or an automation in another run. **(Claude)**
+7. A subtask date changed by hand stops following its attribute, and shows that it has. **(Claude)**
+8. Subtasks counted from a date not yet set (the install date) have no due date until it's set; the step that sets it
+   is counted from a known date, so it can't slip. **(Claude)**
+9. Runs keep the template version they started with; a fix to an automation doesn't reach runs in progress.
+   **(Claude)**
+10. A template chooses which of its attributes fills each value an imported automation needs, with matching names
+    filled in automatically. **(Claude)**
+
+### Execution
+
+11. A run claims specific values from data sources, not whole sources; a change to a claimed value wakes the run,
+    which recomputes. **(owner, 2026-11-30)**
+12. The scheduler implements the data source protocol: a template can ask it to set an attribute only that run has at
+    a given time, the change waking the run; it also offers ready-made ticks (second, minute, hour, day, month).
+    **(owner)**
+13. A run wakes on all its declared attributes by default; a template can opt any out. **(owner, 2026-12-01)**
+14. Compounds: a set of attributes plus a Python function; the run wakes only when the function says the combination
+    is met. A prebuilt cron compound takes the scheduler's ticks and a cron string. **(owner, 2026-12-01)**
+15. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)**
+16. A recompute skips parts depending on what woke it, so a widely claimed value doesn't stall the system. **(owner)**
+17. An automation listens to one attribute or one compound and runs when it fires, once per change rather than on
+    every recompute while true; this is how item 16 works. **(Claude)**
+18. A compound's function sees only its own attributes (current values, which one changed), so it's evaluated
+    without loading the run and never calls out to a source; prebuilt compounds set one timer for their next match.
+    **(Claude)**
+19. A prebuilt "at" compound: an attribute plus or minus an offset (3 days before the opening date), one timer, moved
+    when the date moves. It replaces the fire-time automation in the editor; advanced automations can still ask the
+    scheduler directly. **(Claude)**
+20. The editor offers only prebuilt compounds; custom compound functions are for advanced automations. **(Claude)**
+21. Claimed values are stored on the run when the source reports a change, and compounds read the stored copy.
+    Undeclared reads happen inside automations, fresh from the source. **(Claude)**
+22. Opting an attribute out stops automations firing on it, not the dates counted from it. **(Claude)**
+23. Every source lists the values it offers; returns a value when read, computing it then if it wants; accepts a run's
+    claim and reports each change, however it learns of it (webhook, polling, timer); drops the claim when the run
+    finishes. **(Claude)**
+24. One wake at a time per run, in order. A run its own automations keep waking (over about 30 times a minute) is
+    paused and flagged to an administrator. **(Claude)**
+25. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
+    shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
+    `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
+    raised that built-in systems like the scheduler implement the protocol without living in `datasources/`. Amends
+    decisions 18 and 21. **(Claude)**
+
+### Examples (R4.5 item 7)
+
+26. Reminders before a deadline, daily nagging and escalation (R3.1, R3.3, R3.4) are built-in automations any template
+    can import. **(Claude)**
+27. A termination's approval is a step assigned to the approver rather than a button; a refusal cancels the ticket.
+    **(Claude)**
+28. Outgoing automations (password resets) are advanced Python, one per outside system, written by Claude (R4.3);
+    credentials live in administrator-only settings, never in files. **(Claude)**
+29. First-release data sources: the Zoho inbox, people, teams, stores, and each template's own two. NinjaOne,
+    shipments, and the termination form if it stays outside this system, come later. **(Claude)**
+
+### Open questions
+
+30. Is the termination form outside this system today, and who fills it in?
+31. Which accounts does approving a termination reset (the manager's own, the store's shared logins), in which
+    systems?
+32. Can a termination be refused?
+33. In the store opening, which pieces' completion should start something, and what?
+34. Not yet discussed: the editor's Python file format and its `ast`-checkable structure; which imports advanced
+    automations get.
