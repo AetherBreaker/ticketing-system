@@ -107,7 +107,8 @@ All by email at minimum. **(owner, 2026-11-20)**
    **(owner, 2026-11-24)**:
    1. The editor is where complexity is the biggest risk, so its design follows two criteria: there is generally
       one way to do a thing, never more; and that one way is simple and versatile enough that a second is never
-      needed. The criteria apply to the editor only, not to advanced automations (item 4). **(owner, 2026-11-24)**
+      needed. The criteria are strict for the editor; for advanced automations and templates, written as code, they
+      are a guiding star (item 4). **(owner, 2026-11-24; guiding star 2026-12-02)**
    2. Automations create and assign tasks, their primary use, as well as send reminders.
    3. Built live in the interface and stored as data; a proven one can be exported into code.
    4. Advanced automations are plain Python files imported through the interface. We choose which imports they get
