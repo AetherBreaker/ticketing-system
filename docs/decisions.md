@@ -110,129 +110,128 @@ Nothing here is settled until the owner approves it; approved parts move to Sett
 proposals, **(Claude)** Claude's proposals awaiting approval, and **(Claude, challenge)** Claude's argument against an
 owner proposal, which the owner asked for on 2026-12-01.
 
-### Definitions
+### Terms and parts
 
-1. An automation is one Python function: stateless, it never wakes. **(owner, 2026-12-01)** It runs only when a
-   template's section calls it (item 3). The owner's other two ways, straight off the scheduler and bound to an event or
-   a button, become a scheduled template (item 6) and a section. **(Claude, challenge)**
-2. A template is its static parts (task structure, declared attributes), its logic and its runs' state. Templates are
-   always what fires; a run's tasks hold its live state; the template owns time; templates and automations don't
-   overlap. **(owner, 2026-11-30 and 2026-12-01)**
-3. A template's logic is a list of sections. Each names its triggers (declared values, compounds, events, the run
-   starting) and runs only when one fires; no code runs on every wake. **(Claude, challenge)** This replaces the
-   owner's one main function recomputed on each wake, its skip (owner, 2026-11-30), and an action bound to one wake
-   source so it runs without the recompute (owner, 2026-12-01): a section that only calls one automation is that
-   binding. Why:
-   1. Code that runs on every wake repeats side effects: a termination's "if approved, reset passwords" resets them
-      again whenever a later value changes, such as someone correcting the last working day.
-   2. Bindings beside main would be two ways to react to one change.
-   3. Bindings save nothing: a wake's cost is the child process for builder-written code (decision 15), and a bound
-      automation needs one too. The engine knows every section's triggers without running anything, so a change no
-      section names starts no process.
-4. Events wake runs, not only start templates. **(owner, 2026-12-01; withdraws Claude's "an event never wakes a
-   run")** An event reaches a run only if the run claimed it, as with values (a reply to its own ticket's email); an
-   event no run claimed can only start a template. Otherwise a template listening to the IT inbox would wake every
-   open ticket on every email. **(Claude)**
-5. An automation called for a run can read the run's values and change its tasks. **(Claude)**
-6. System-wide jobs (the daily summary email, R9.6) are templates with no tasks, started by a cron compound; the start
-   section calls the automation and the run ends. Every automation run then belongs to a run, with one place for its
-   history and failures. **(Claude, challenge: replaces automations run straight off the scheduler)**
+1. An event is an attribute changing or a compound returning true. Buttons and input fields are data sources too,
+   very simple ones: a button's value changes when it's pressed, an input field's when a different value is saved.
+   **(owner, 2026-12-02)**
+2. An event only wakes: it carries no value, and the run fetches whatever it needs. A compound returns a bool, and true
+   wakes. What a template wakes on is handled entirely outside it. **(owner, 2026-12-02)**
+3. An automation is one Python function: stateless, it never wakes. It can run several ways, each with its own role
+   and no overlap, so a given job has one correct way to automate it. **(owner, 2026-12-01 and 2026-12-02)**
+4. A template is its static parts (declared attributes, creation table, binding register), a constructor, a wake body
+   and its runs' state. Templates are always what fires; a run's tasks hold its live state; the template owns time.
+   **(owner, 2026-11-30 to 2026-12-02)**
+5. The constructor runs once, at creation: it builds the run's subtasks, lists and the rest, and is what the builder
+   mainly constructs. It can add bindings to the run's register, so binding can be conditional. **(owner, 2026-12-02)**
+6. The wake body runs on each wake and handles everything else; creation runs the constructor, then the body once.
+   **(owner, 2026-12-02)** Proposed: drop it. **(Claude, challenge)** It and the register both react to a wake with no
+   separate role ("when the install date is set, email the district manager" fits either), and it's where side effects
+   repeat: a body's "if approved, reset passwords" resets them again whenever the last working day is corrected, and a
+   body that creates a missing task recreates one a manager deleted. Every example works with the constructor, the
+   creation table and bindings; something that should re-check on several changes binds to each of them. Dropping it
+   retires item 22's wake on all declared attributes.
+7. The binding register: static entries, each binding an automation to an event; a bound automation runs on its event
+   without the body. The constructor can add entries; decorators on template methods add them as syntactic sugar. A
+   subtemplate can be bound the same way, its runs handled by the system. **(owner, 2026-12-02)**
+8. The creation table: the events that create a run of the template. **(owner, 2026-12-02)** It replaces Claude's list
+   of what starts a template.
+9. Recurring work has two ways: a new run each time (a cron in the creation table) or a cron binding in a run that
+   never ends. Proposed roles: work that recurs as its own unit is a new run each time (weekly lists; the daily summary
+   email, whose constructor calls the automation); a binding is for something during one run's life (the check-in at
+   the expected arrival); every run ends. **(Claude, challenge)**
+10. A source that delivers occurrences (an inbox, a form, NinjaOne opening an alert) fires one event per occurrence,
+    and a creation event hands that occurrence's data to the new run's input fields (decision 21). Otherwise two emails
+    arriving together could change "latest email" once and make one ticket. Wakes on running runs carry nothing (item
+    2). **(Claude)**
+11. A binding's parameter can be a run's attribute plus or minus an offset ("3 days before the opening date"); the
+    engine re-binds it when the attribute changes, as due dates and reminders follow theirs. Otherwise each such
+    binding needs a second binding to redo it when the date moves. **(Claude)**
+12. An automation run for a run can read its values and change its tasks. **(Claude)**
 
 ### Templates
 
-7. A template declares named attributes and where each is filled from (decision 21); its tasks' due dates and
-   reminders are an attribute plus or minus an offset. **(owner, 2026-11-30)**
-8. Attributes are declared by dot access on the source's Python object, not as strings, for editor support and
-   documentation. **(owner leaning, 2026-12-01)** It works like a Django model field: on the class it names the
-   attribute, on a run it's the value. A value belonging to a record (a store's opening date) takes the record from
-   one of the run's values: `store.opening_date`, where `store` is an input field. **(Claude)**
-9. A one-off task runs a built-in single-task template, so timing has one home. **(Claude)**
-10. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude)**
-11. A template is started by a person, an event, a compound (a cron for schedules: R3.2's repeating tasks, weekly
-    lists, system jobs) or another run's section. **(Claude)**
-12. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)**
-13. Subtasks counted from a date not yet set (the install date) have no due date until it's set; the step that sets it
+13. A template declares named attributes and where each is filled from (decision 21); its tasks' due dates and
+    reminders are an attribute plus or minus an offset. **(owner, 2026-11-30)**
+14. Attributes are declared by dot access on the source's Python object, not as strings, for editor support and
+    documentation. **(owner leaning, 2026-12-01)** It works like a Django model field: on the class it names the
+    attribute, on a run it's the value. **(Claude)**
+15. A one-off task runs a built-in single-task template, so timing has one home. **(Claude)**
+16. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude)**
+17. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)**
+18. Subtasks counted from a date not yet set (the install date) have no due date until it's set; the step that sets it
     is counted from a known date, so it can't slip. **(Claude)**
-14. Runs keep the template version they started with. An administrator can move a run to the latest version, so a fix
+19. Runs keep the template version they started with. An administrator can move a run to the latest version, so a fix
     can reach a months-long store opening; the move is refused when that version drops or retypes an attribute the
-    run uses. **(Claude; moving added 2026-12-01)**
-15. Values are passed to automations explicitly (`notify(run.store.manager, ...)`); the editor may suggest an
-    attribute with a matching name, but writes the choice into the file. **(Claude)** This withdraws filling in
-    matching names automatically, which was an implicit second way to pass a value.
-16. Reminders (R3.1, R3.3 to R3.5) are task settings, like a due date: who, when (R3.7's three timings), daily nagging
-    and escalation, with defaults per template. The engine schedules them with the scheduler's compounds; sections
-    never send reminders. **(Claude)** This withdraws reminders as built-in automations templates bind, which would
-    take a section per task per reminder.
+    run uses. **(Claude)**
+20. Values are passed to automations explicitly (`notify(run.store.manager, ...)`); the editor may suggest an
+    attribute with a matching name, but writes the choice into the file. **(Claude)**
+21. Reminders (R3.1, R3.3 to R3.5) are task settings, like a due date: who, when (R3.7's three timings), daily nagging
+    and escalation, with defaults per template. The engine schedules them; bindings never send reminders.
+    **(Claude)**
 
 ### Execution
 
-17. A run claims specific values from data sources, not whole sources; a change to a claimed value wakes the run.
-    **(owner, 2026-11-30)** A wake runs the sections that name what changed (item 3). **(Claude)**
-18. Compounds: a set of data source attributes plus a Python function; a compound fires only when its function says
-    the combination is met. Never built from attributes unique to a template or run. **(owner, 2026-12-01)**
-19. Compounds are matched and batched: the same compound is called once and its result used by every run that
+22. A run claims specific values from data sources, not whole sources; an event on a claimed value wakes the run.
+    **(owner, 2026-11-30)** A run wakes on all its declared attributes by default; a template can opt any out.
+    **(owner, 2026-12-01)**
+23. Compounds: a set of data source attributes plus a Python function returning whether to wake. Never built from
+    attributes unique to a template or run. **(owner, 2026-12-01 and 2026-12-02)**
+24. Compounds are matched and batched: the same compound is called once and its result used by every run that
     declared it. The same compound means the same set of attribute names, compound function and extra parameters;
     declaration order is irrelevant. **(owner, 2026-12-01)** Attributes are always declared prefixed with their
     source: `datasource.attribute`. **(owner, confirmed 2026-12-01)**
-20. A compound's identity also includes the record each value belongs to: two runs for different stores declaring the
-    same compound over a store's opening date aren't the same compound. Records and parameters may come from a run's
-    values; the engine re-registers the compound when one changes. Batching then works across runs about the same
-    record, and fully for values that belong to no record, like the time. **(Claude)**
-21. A compound function gets its attributes by name, sees only them and depends only on them, so it's evaluated
-    without loading a run and never calls out. Its result is a value, and a change in it is what fires: a cron's
-    result is the last matching minute, an at's is whether its time has passed. **(Claude)**
-22. The scheduler implements the data source protocol. **(owner, 2026-11-30)** Scheduled wake-ups are compounds, with
-    no separate request interface. **(owner, 2026-12-01; withdraws Claude's wake-up requests)** Two prebuilt compounds
-    cover R3.7's three timings: `cron`, and `at` (an exact time, or a run's date plus or minus an offset). The
-    scheduler sets one timer per distinct compound rather than evaluating each minute; batching (item 19) replaces the
-    per-request internal attributes. **(Claude)**
-23. The scheduler offers one attribute, `scheduler.now`, changing each minute, in place of ticks for the second,
-    minute, hour, day and month (owner, 2026-11-30). The editor's check refuses declaring it on its own. **(Claude,
-    challenge)** With the ticks, declaring `scheduler.day` and a daily cron are two ways to wake daily; cron has no
-    seconds, and a compound over a seconds tick is evaluated 86,400 times a day.
-24. A run wakes on all its declared attributes by default; a template can opt any out. **(owner, 2026-12-01)**
-    Proposed: drop it as moot under item 3, where a change no section names runs nothing. Declaring still claims the
-    value, so dates counted from it move. **(Claude, challenge)**
-25. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
+25. A compound function gets its attributes by name, sees only them and depends only on them, so it's evaluated
+    without loading a run and never calls out. **(Claude)**
+26. The scheduler implements the data source protocol. **(owner, 2026-11-30)** Scheduled wakes are compounds, with no
+    separate request interface: the prebuilt cron compound takes the scheduler's ticks as inputs, its cron string
+    saved as a parameter at declaration. **(owner, 2026-12-01 and 2026-12-02)** The scheduler sets a timer for its own
+    compounds' next match rather than running them each tick; builders still see a compound. **(Claude)**
+27. The compounds' input: one attribute, `scheduler.now`, in place of the five ticks. With the ticks, declaring one on
+    its own (`scheduler.day`) is a second way to wake daily beside a daily cron, and at midnight on the 1st four ticks
+    change at once. If the ticks stay, they're usable only inside compounds, and ticks that change together reach a
+    compound as one change. **(Claude, challenge; the owner kept the ticks on 2026-12-02 and asked for a better
+    suggestion)**
+28. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
     are fresh from the source; declared values are read from the run's stored copy, updated when the source reports a
     change. **(Claude)**
-26. Moving a due date may need a wake. **(owner raised, 2026-12-01)** A run's own task values (due date, done,
-    assignees, live-state inputs) are values sections can name; a date moved by its attribute or by hand fires the
-    sections naming it, and one change that moves many dates is one wake listing them all. Reminders move themselves,
-    since their `at` compounds take the date as a parameter. **(Claude)**
-27. Every source lists the values and events it offers; returns a value when read, computing it then if it wants;
-    accepts a run's claim on a value or event and reports each change or event, however it learns of it (webhook,
-    polling, timer); drops the claim when the run finishes. **(Claude)**
-28. One wake at a time per run, in order. A run its own automations keep waking (over about 30 times a minute) is
+29. Moving a due date, through its attribute or by hand, is an attribute change, so an event anything can bind to;
+    reminders follow their date by themselves. **(owner raised, 2026-12-01; Claude)**
+30. Every source lists the attributes it offers; returns a value when read, computing it then if it wants; accepts a
+    run's claim and reports each change, however it learns of it (webhook, polling, timer); drops the claim when the
+    run finishes. **(Claude)**
+31. One wake at a time per run, in order. A run its own automations keep waking (over about 30 times a minute) is
     paused and flagged to an administrator. **(Claude)**
-29. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
+32. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
     raised that built-in systems like the scheduler implement the protocol without living in `datasources/`. Amends
     decisions 18 and 21. **(Claude)**
-30. Prebuilt compounds are Python, with their evaluation time logged; one moves to Rust only if that log shows it
+33. Prebuilt compounds are Python, with their evaluation time logged; one moves to Rust only if that log shows it
     matters. The owner asked whether they should be Rust: the boundary costs well under a microsecond a call, but the
     work is microseconds too, and a compiled extension adds a Rust toolchain and per-platform wheels to every build.
     **(Claude)**
 
 ### Examples (R4.5 item 7)
 
-31. A termination's approval is a task assigned to the approver that asks for a live-state input, approve or refuse
-    (decision 21), rather than a button; a section naming that value resets passwords, or cancels the ticket on a
-    refusal. A button has no assignee, due date, reminders or escalation, so an approval nobody acts on goes
-    unnoticed. With approval as a task, no example needs a button, so the first release has none. **(Claude,
-    challenge to the owner's example)**
-32. Outgoing automations (password resets) are advanced Python, one per outside system, written by Claude (R4.3);
+34. A termination's approval is completing a task assigned to the approver: the button is that task's completion, or
+    an event fired when the relevant part of it is completed. **(owner, 2026-12-02, agreeing with Claude's task)** A
+    refusal cancels the ticket. **(Claude)**
+35. Outgoing automations (password resets) are advanced Python, one per outside system, written by Claude (R4.3);
     credentials live in administrator-only settings, never in files. **(Claude)**
-33. First-release data sources: the Zoho inbox, people, teams, stores, and each template's own two. NinjaOne,
+36. First-release data sources: the Zoho inbox, people, teams, stores, and each template's own two. NinjaOne,
     shipments, and the termination form if it stays outside this system, come later. **(Claude)**
 
 ### Open questions
 
-34. Is the termination form outside this system today, and who fills it in?
-35. Which accounts does approving a termination reset (the manager's own, the store's shared logins), in which
+37. How is a value that belongs to one record (a store's opening date, a person's manager) declared? Claude assumed one
+    `stores` source holding every store, so `stores.opening_date` alone doesn't say which store; the owner said that
+    assumes how store data is accessed. Claude's guess at the owner's reading: each store is its own source object, so
+    `store.opening_date` names the store and compound identity needs nothing more.
+38. Is the termination form outside this system today, and who fills it in?
+39. Which accounts does approving a termination reset (the manager's own, the store's shared logins), in which
     systems?
-36. Can a termination be refused?
-37. In the store opening, which pieces' completion should start something, and what?
-38. Not yet discussed: the editor's Python file format and its `ast`-checkable structure; which imports advanced
+40. Can a termination be refused?
+41. In the store opening, which pieces' completion should start something, and what?
+42. Not yet discussed: the editor's Python file format and its `ast`-checkable structure; which imports advanced
     automations get.
