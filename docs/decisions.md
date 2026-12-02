@@ -139,15 +139,18 @@ owner proposal, which the owner asked for on 2026-12-01.
    runs only that binding; an event both declared and bound runs both. **(Claude)**
 8. The creation table: the events that create a run of the template. **(owner, 2026-12-02)** It replaces Claude's list
    of what starts a template.
-9. Recurring work can be built two ways, so the builder needs a rule for which. The daily summary email: (a) a daily
-   cron in a template's creation table, so each morning a new run sends it from its constructor and ends; or (b) one
-   run, created once, whose constructor binds the automation to a daily cron, and which never finishes so the binding
-   keeps firing. Proposed: (a) for anything that recurs; bindings are for things during one run's life. **(Claude;
-   reworded 2026-12-02 after the owner found the first wording unclear)**
+9. Recurring work can be built two ways. The daily summary email: (a) a daily cron in a template's creation table, so
+   each morning a new run sends it from its constructor and ends; or (b) one run, created once, whose constructor
+   binds the automation to a daily cron, and which never finishes so the binding keeps firing. Both stay open to
+   advanced templates; the builder uses whichever one is chosen for it. **(owner, 2026-12-02)** Proposed for the
+   builder: (a), so every run finishes and each day's shows in the history. Fixed register entries are copied into
+   each run at creation, so none fire with no run open; otherwise they'd give the builder a second way. **(Claude)**
 10. Queue attributes, for things that arrive as separate items (emails, form submissions): every template or compound
     that declares one gets its own queue, and each new item is added to every queue; a full queue drops its oldest
     item. A custom queue object can share one stored item across the queues and copy it on pop, to save memory.
-    **(owner, 2026-12-02)** This withdraws Claude's one event per occurrence. Claude's amendments:
+    **(owner, 2026-12-02)** A non-empty queue keeps waking its subscriber until it's empty, and the subscriber reads
+    its own queue. A template that binds a queue anywhere runs its constructor behind a lock of its own, so creations
+    can't race. **(owner, 2026-12-02)** This withdraws Claude's one event per occurrence. Claude's amendments:
     1. Stored in Postgres, not memory: one table of items per queue attribute, plus each subscriber's read position.
        In-memory queues lose unread items on every deploy and crash, and items arrive in several processes (forms and
        buttons in the web server, the inbox in the worker, templates in child processes) that share Postgres, not
@@ -155,9 +158,17 @@ owner proposal, which the owner asked for on 2026-12-01.
     2. Never drop items: a subscriber falls far behind only when it's broken, and the items are then needed to replay
        once it's fixed. Past a limit an administrator is alerted; items are trimmed once every subscriber has read
        them.
-    3. A compound over a queue filters it: since the compound returns only a bool, the template's queue receives only
-       the items its compound accepted.
-    4. A queue in a creation table creates one run per item, whose constructor reads it.
+    3. A compound over a queue filters it: its function is called once per item, and the subscriber's queue receives
+       only the items it returned true for. An open run can skip items itself, but creation is decided before a run
+       exists: a termination template created by "an email from HR" would otherwise get a run for every email.
+    4. A queue in a creation table creates one run per item. The system, not the constructor, pops that item and
+       stores it as the new run's own attribute, which the constructor reads; the event still carries nothing. A
+       constructor that failed to pop would leave the queue non-empty and create runs endlessly, which the loop guard
+       (item 32) never catches since each wake makes a new run. A pop locks the item's row, so two creations can't
+       take the same item, and one wake at a time per run (item 32) serializes a run's own pops, so the template
+       lock isn't needed.
+    5. A pop commits with the wake's changes, so a crash mid-wake puts the item back. An item that fails three times
+       in a row is set aside and an administrator alerted with it and the error; the queue carries on behind it.
 11. An automation run for a run can read its values and change its tasks. **(Claude)**
 
 ### Templates
@@ -198,19 +209,28 @@ owner proposal, which the owner asked for on 2026-12-01.
     without loading a run and never calls out. **(Claude)**
 25. Relative times are a prebuilt compound over one datetime attribute, with an offset passed at declaration, or taken
     from a second, timedelta attribute when the offset must change too. **(owner, 2026-12-02)** This withdraws
-    Claude's binding parameters that follow an attribute.
+    Claude's binding parameters that follow an attribute. Like cron (item 26), its function can't ask for a wake, so
+    it hands the date attribute and offset to the scheduler, which keeps the wake and moves it when either changes.
+    **(Claude)**
 26. The scheduler implements the data source protocol. **(owner, 2026-11-30)** Scheduled wakes are compounds, with no
-    separate request interface. The cron compound takes only a cron string; its wrapper works out which ticks it
-    needs, arranges with the scheduler to wake only on those, and coalesces ticks that change together. **(owner,
-    2026-12-01 and 2026-12-02)** Claude's call inside the wrapper: work out the next matching time and ask the
-    scheduler for one wake then. The ticks (second, minute, hour, day, month) have no year or weekday, which cron's
-    weekday field and one-off dates need, so the scheduler offers compound wrappers a wake at a given moment; the
-    relative-time compound uses it too. **(Claude)**
+    separate request interface. **(owner, 2026-12-01)** A compound function can't ask for a wake, so cron lives in the
+    scheduler, which keeps a registry of cron strings and their subscribers. The cron compound takes only a cron
+    string and is a no-op: whatever parses compound declarations recognizes it, passes the string to the scheduler's
+    cron intake, and binds to the wake attribute the scheduler gives back. **(owner, 2026-12-02)** This withdraws
+    Claude's call that the wrapper asks for one wake at a time, and the missing year and weekday ticks with it, since
+    the scheduler computes cron itself. Identical strings share one registry entry, which coalesces them. Simpler
+    form: the scheduler offers both as attributes built from arguments (`scheduler.cron("0 9 * * 1-5")`,
+    `scheduler.at(run.install_date, -timedelta(days=3))`): the same registry and intake, declared like any attribute,
+    with no no-op compound and no special case in the parser. **(Claude)**
 27. Boolean compounds (and, or, not) ship prebuilt, or compounds support Python's operators. **(owner, 2026-12-02)**
     Proposed: `&`, `|` and `~`, as Django's `Q` objects use, building the prebuilt and/or/not underneath, whose
     identity ignores operand order. `and`, `or` and `not` can't be overloaded, so a compound used with them raises an
     error rather than silently picking one side. Comparisons stay prebuilt compounds (`equals(store.status, "open")`),
-    since `&` binds tighter than `==`. **(Claude)**
+    since `&` binds tighter than `==`. A schedule firing, a button press or a queue item is a moment, with no truth
+    value that lasts: in an `&`, the moments wake it and the conditions are only checked then, so
+    `cron("0 9 * * *") & equals(store.status, "open")` wakes at 9:00 if the store is open, not at 14:00 when it opens.
+    An `&` of conditions alone wakes on any change, as a single compound does. With item 26's attribute form, a bare
+    attribute is a moment and a compound a condition, so the rule needs no special case. **(Claude)**
 28. In the builder, schedules are only the cron and relative-time compounds; declaring a tick on its own is for
     advanced templates. **(Claude)**
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
