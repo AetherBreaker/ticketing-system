@@ -130,8 +130,10 @@ owner proposal, which the owner asked for on 2026-12-01.
    It also decides whether to create: returning the template instance (`self`) creates the run, and whatever called
    it then reads everything from that instance. The contract: once a constructor returns `self`, nothing errors; an
    error after that is the engine breaking its own protocol, never bad input, and is reported as that. **(owner,
-   2026-12-02)** To keep it, everything a constructor makes (each binding, task, claim) is checked when it's made, so
-   bad input raises inside the constructor rather than after the return. Declining is an explicit return value, and
+   2026-12-02)** Keeping it is discipline, not a design decision: what the scaffolding creates before the constructor
+   runs is no problem; what the constructor creates is a matter of programming discipline, which the builder always
+   follows; what the scaffolding creates after it needs its checks specially handled. **(owner, 2026-12-07)** This
+   withdraws Claude's checking each thing as it's made as a decision. Declining is an explicit return value, and
    `None` is an error, since it's what a forgotten `return self` gives. **(Claude)** Saving the run, its claims and
    its item in one transaction is implementation (`transaction.atomic`), not a decision. **(Claude, 2026-12-07)**
    Declining returns a sentinel, probably carrying a reason: `Decline("not a termination")`. **(owner leaning,
@@ -256,14 +258,14 @@ owner proposal, which the owner asked for on 2026-12-01.
     the scheduler computes cron itself. The scheduler offers both as attributes built from arguments
     (`scheduler.cron("0 9 * * 1-5")`, `scheduler.at(run.install_date, -timedelta(days=3))`): the same registry and
     intake, declared like any attribute, with no no-op compound and no special case in the parser. **(Claude; owner
-    approved, 2026-12-02)** In the static declaration such an attribute is a placeholder; at creation it resolves to
-    a unique ID only that template binds to, rather than matching by identity, and no template guesses another's.
-    **(owner, 2026-12-02)** Random IDs make guessing impossible in practice. The scheduler still computes each
-    distinct cron string once and fires every ID registered under it, so coalescing survives; compounds holding one
-    never batch across templates, which costs nothing at this scale. Most schedules belong to a run
-    (`scheduler.at(run.install_date, ...)` differs per run), so their IDs are made when the run is created; a
-    creation-table schedule ("every day at 8:00, create a summary run") must be running before any run exists, so its
-    ID is made when the template is published and dropped when it's withdrawn. **(Claude)**
+    approved, 2026-12-02)** A schedule is registered at declaration: the declaration asks the scheduler for a handle
+    that wakes at the requested time, unique to that time, so templates asking for the same time share it. **(owner,
+    2026-12-07)** This rescinds the owner's unique wake ID per template (2026-12-02), which kept a group mixing a
+    schedule with a condition from batching across templates, and withdraws Claude's per-run and publish-time IDs.
+    The handle can be the normalized time itself (cron string or timestamp), so every process gets the same one at
+    import without asking the scheduler. A handle wakes only its subscribers, and a creation table subscribes once
+    its template is published, so a draft creates nothing. A relative time's moment depends on each run's date, so
+    the scheduler computes it per run (item 25); runs landing on the same moment share its handle. **(Claude)**
 27. Boolean compounds (and, or, not) ship prebuilt, or compounds support Python's operators. **(owner, 2026-12-02)**
     Proposed: `&`, `|` and `~`, as Django's `Q` objects use, building the prebuilt and/or/not underneath, whose
     identity ignores operand order. `and`, `or` and `not` can't be overloaded, so a compound used with them raises an
@@ -281,8 +283,7 @@ owner proposal, which the owner asked for on 2026-12-01.
     every compound holding it. **(owner, 2026-12-07)** Generalized: every compound is rewritten as an `|` of `&`
     groups (`(a | b) & c` is `(a & c) | (b & c)`), each group its own compound, so an `|` at the top is just several
     wake declarations. One change that makes several groups true wakes the run once. A group that's only a schedule
-    needs no evaluation, since the scheduler fires it directly; one mixing a schedule with a condition batches only
-    within its template, the schedule's ID being unique (item 26). **(Claude)**
+    needs no evaluation, since the scheduler fires it directly. **(Claude)**
 28. In the builder, schedules are only the cron and relative-time compounds; declaring a tick on its own is for
     advanced templates. **(Claude)**
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
