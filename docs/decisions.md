@@ -130,13 +130,14 @@ owner proposal, which the owner asked for on 2026-12-01.
    It also decides whether to create: returning the template instance (`self`) creates the run, and whatever called
    it then reads everything from that instance. The contract: once a constructor returns `self`, nothing errors; an
    error after that is the engine breaking its own protocol, never bad input, and is reported as that. **(owner,
-   2026-12-02)** To keep it: everything a constructor makes (each binding, task, claim) is checked when it's made, so
-   bad input raises inside the constructor; the run, its claims and its item commit in one transaction, so an engine
-   error rolls back and the item returns. Declining is an explicit return value, and `None` is an error, since it's
-   what a forgotten `return self` gives. The contract covers creating the run; the body's first run after it is an
-   ordinary wake. **(Claude)** Declining returns a sentinel, probably carrying a reason: `Decline("not a
-   termination")`. **(owner leaning, 2026-12-04)** The reason is kept with the item, so an administrator can see why
-   it created nothing. **(Claude)**
+   2026-12-02)** To keep it, everything a constructor makes (each binding, task, claim) is checked when it's made, so
+   bad input raises inside the constructor rather than after the return. Declining is an explicit return value, and
+   `None` is an error, since it's what a forgotten `return self` gives. **(Claude)** Saving the run, its claims and
+   its item in one transaction is implementation (`transaction.atomic`), not a decision. **(Claude, 2026-12-07)**
+   Declining returns a sentinel, probably carrying a reason: `Decline("not a termination")`. **(owner leaning,
+   2026-12-04)** The reason is logged with the item, so an administrator can see why it created nothing; it's one log
+   line. **(Claude; owner approved if cheap, 2026-12-07)** The contract covers creating the run; the body's first run
+   after it is an ordinary wake. **(Claude; owner approved, 2026-12-07)**
 6. The wake body runs on every declared wake event, for what must be recomputed on any of them, with minimal
    boilerplate for simple templates; creation runs the constructor, then the body once. **(owner, 2026-12-02)** In the
    builder, the body only sets things (the run's values; its tasks' dates, assignees and states), so running it again
@@ -177,17 +178,17 @@ owner proposal, which the owner asked for on 2026-12-01.
        inbox is almost certainly watched by one template. **(owner, 2026-12-04)** This replaces Claude's compound
        filter. The filter judges the item alone (a termination email?), a decline judges it against what exists (a
        termination already open for this person?), so the two don't overlap. Adding a filter is a code change to the
-       source, not something the builder does. **(Claude)**
+       source, not something the builder does. **(Claude; owner approved, 2026-12-07)**
     4. A queue in a creation table creates one run per item. The system, not the constructor, takes that item and
        stores it as the new run's own attribute, which the constructor reads; the event still carries nothing. A
        constructor that failed to take it would leave the queue non-empty and create runs endlessly, which the loop
        guard (item 32) never catches since each wake makes a new run. **(owner approved, 2026-12-02)** The item is
        saved to an attribute in the new run's live state, like any other (the due dates set at creation), and read
        from there. Queues are for creation; the only foreseen case of one waking an open run is a live view, where
-       each wake would have to consume an item to drain the queue. **(owner, 2026-12-04)** Proposed: leave queue
-       wakes on open runs out until a live view needs one. The template lock stays: a constructor checking whether a
-       run already exists for this store or person would otherwise race another creation. This withdraws Claude's
-       argument against the lock. **(Claude)**
+       each wake would have to consume an item to drain the queue. **(owner, 2026-12-04)** Queue wakes on open runs
+       are left out until a live view needs one. **(Claude; owner approved, 2026-12-07)** The template lock stays: a
+       constructor checking whether a run already exists for this store or person would otherwise race another
+       creation. This withdraws Claude's argument against the lock. **(Claude)**
     5. A pop commits with the wake's changes, so a crash mid-wake puts the item back. An item that fails three times
        in a row is set aside and an administrator alerted with it and the error; the queue carries on behind it.
        **(owner approved, 2026-12-02)**
@@ -233,12 +234,14 @@ owner proposal, which the owner asked for on 2026-12-01.
     matching by name alone would share one result across runs whose priorities differ. Such a compound is evaluated
     once per run that declared it, in that run's context. The context only says which run's attributes are meant; the
     compound still reads only those it declared, or it wouldn't be re-evaluated when another changes. **(Claude)**
+    Matching stays by name: when a context-dependent attribute is bound into a compound, an ID from that context is
+    joined to its name, so it never matches another run's. **(owner, 2026-12-07)**
 23. Compounds are matched and batched: the same compound is called once and its result used by every run that
     declared it. The same compound means the same set of attribute names, compound function and extra parameters;
     declaration order is irrelevant. **(owner, 2026-12-01)** Attributes are always declared prefixed with their
     source: `datasource.attribute`. **(owner, confirmed 2026-12-01)**
 24. A compound function gets its attributes by name, sees only them and depends only on them, so it's evaluated
-    without loading a run and never calls out. **(Claude)**
+    without loading a run and never calls out. **(Claude; owner approved, 2026-12-07)**
 25. Relative times are a prebuilt compound over one datetime attribute, with an offset passed at declaration, or taken
     from a second, timedelta attribute when the offset must change too. **(owner, 2026-12-02)** This withdraws
     Claude's binding parameters that follow an attribute. Like cron (item 26), its function can't ask for a wake, so
@@ -257,8 +260,10 @@ owner proposal, which the owner asked for on 2026-12-01.
     a unique ID only that template binds to, rather than matching by identity, and no template guesses another's.
     **(owner, 2026-12-02)** Random IDs make guessing impossible in practice. The scheduler still computes each
     distinct cron string once and fires every ID registered under it, so coalescing survives; compounds holding one
-    never batch across templates, which costs nothing at this scale. A creation-table schedule has no run to resolve
-    for, so it resolves when the template is published, the rest when a run is created. **(Claude)**
+    never batch across templates, which costs nothing at this scale. Most schedules belong to a run
+    (`scheduler.at(run.install_date, ...)` differs per run), so their IDs are made when the run is created; a
+    creation-table schedule ("every day at 8:00, create a summary run") must be running before any run exists, so its
+    ID is made when the template is published and dropped when it's withdrawn. **(Claude)**
 27. Boolean compounds (and, or, not) ship prebuilt, or compounds support Python's operators. **(owner, 2026-12-02)**
     Proposed: `&`, `|` and `~`, as Django's `Q` objects use, building the prebuilt and/or/not underneath, whose
     identity ignores operand order. `and`, `or` and `not` can't be overloaded, so a compound used with them raises an
@@ -271,7 +276,13 @@ owner proposal, which the owner asked for on 2026-12-01.
     extra evaluation is harmless, since the whole then returns false. **(owner, 2026-12-04)** This withdraws Claude's
     rule that only moments wake an `&`. The same holds for relative times (`scheduler.at`) and for a button used in a
     compound, whose values also outlast their moment. **(Claude; owner approved, 2026-12-04)** To a template, a
-    relative time wakes exactly like a fixed "wake me at" time. **(owner, 2026-12-04)**
+    relative time wakes exactly like a fixed "wake me at" time. **(owner, 2026-12-04)** For batching, each branch of
+    an `|` is its own compound, so a branch shared across compounds (the same 12:05 time) is computed once and fires
+    every compound holding it. **(owner, 2026-12-07)** Generalized: every compound is rewritten as an `|` of `&`
+    groups (`(a | b) & c` is `(a & c) | (b & c)`), each group its own compound, so an `|` at the top is just several
+    wake declarations. One change that makes several groups true wakes the run once. A group that's only a schedule
+    needs no evaluation, since the scheduler fires it directly; one mixing a schedule with a condition batches only
+    within its template, the schedule's ID being unique (item 26). **(Claude)**
 28. In the builder, schedules are only the cron and relative-time compounds; declaring a tick on its own is for
     advanced templates. **(Claude)**
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
