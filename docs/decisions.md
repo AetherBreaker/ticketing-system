@@ -222,7 +222,17 @@ owner proposal, which the owner asked for on 2026-12-01.
 
 21. A run claims specific values from data sources, not whole sources; an event on a claimed value wakes the run.
     **(owner, 2026-11-30)** A run wakes on all its declared attributes by default; a template can opt any out.
-    **(owner, 2026-12-01)**
+    **(owner, 2026-12-01)** Any wake declaration, a plain attribute or a compound, can set a cooldown: when it fires
+    again within the cooldown, the extras don't wake. The default is none, since a person who changes a value and
+    changes it again within the cooldown would leave the run never recalculating from the final value. **(owner,
+    2026-12-09)** Challenge: the extras should collapse into one wake at the cooldown's end instead of being dropped.
+    An event carries no value (item 2), so that one late wake reads the latest values and the final change is always
+    handled; dropping loses it, the very drawback that keeps the default at none. **(Claude, challenge)** Both kinds
+    set it the same way: `store.status.cooldown(timedelta(minutes=5))`, or `(a & b).cooldown(...)`. A cooldown isn't
+    part of a compound's identity (item 23): the compound is still evaluated once for every run, and each run applies
+    its own declaration's cooldown, on its own timer, when the result reaches it. Bindings take cooldowns too;
+    creation tables don't, since every queue item must create a run (item 10) and a repeated creation from anything
+    else is the constructor's to decline (item 5). **(Claude)**
 22. Compounds: a set of attributes plus a Python function returning whether to wake. A template's own stored
     attributes follow the data source protocol, so compounds can use them; only the scheduler's internal per-request
     attributes are excluded. **(owner, 2026-12-01 and 2026-12-02)** Templates are themselves a data source that
@@ -263,9 +273,10 @@ owner proposal, which the owner asked for on 2026-12-01.
     2026-12-07)** This rescinds the owner's unique wake ID per template (2026-12-02), which kept a group mixing a
     schedule with a condition from batching across templates, and withdraws Claude's per-run and publish-time IDs.
     The handle can be the normalized time itself (cron string or timestamp), so every process gets the same one at
-    import without asking the scheduler. A handle wakes only its subscribers, and a creation table subscribes once
-    its template is published, so a draft creates nothing. A relative time's moment depends on each run's date, so
-    the scheduler computes it per run (item 25); runs landing on the same moment share its handle. **(Claude)**
+    import without asking the scheduler. A relative time's moment depends on each run's date, so the scheduler
+    computes it per run (item 25); runs landing on the same moment share its handle. **(Claude)** A handle wakes only
+    its subscribers, and a creation table subscribes once its template is published, so a draft creates nothing.
+    **(Claude; owner approved, 2026-12-09)**
 27. Boolean compounds (and, or, not) ship prebuilt, or compounds support Python's operators. **(owner, 2026-12-02)**
     Proposed: `&`, `|` and `~`, as Django's `Q` objects use, building the prebuilt and/or/not underneath, whose
     identity ignores operand order. `and`, `or` and `not` can't be overloaded, so a compound used with them raises an
@@ -282,8 +293,9 @@ owner proposal, which the owner asked for on 2026-12-01.
     an `|` is its own compound, so a branch shared across compounds (the same 12:05 time) is computed once and fires
     every compound holding it. **(owner, 2026-12-07)** Generalized: every compound is rewritten as an `|` of `&`
     groups (`(a | b) & c` is `(a & c) | (b & c)`), each group its own compound, so an `|` at the top is just several
-    wake declarations. One change that makes several groups true wakes the run once. A group that's only a schedule
-    needs no evaluation, since the scheduler fires it directly. **(Claude)**
+    wake declarations; one change that makes several groups true wakes the run once. **(Claude; owner approved,
+    2026-12-09)** A group that's only a schedule needs no evaluation, since the scheduler fires it directly.
+    **(Claude)**
 28. In the builder, schedules are only the cron and relative-time compounds; declaring a tick on its own is for
     advanced templates. **(Claude)**
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
@@ -294,8 +306,15 @@ owner proposal, which the owner asked for on 2026-12-01.
 31. Every source lists the attributes it offers; returns a value when read, computing it then if it wants; accepts a
     run's claim and reports each change, however it learns of it (webhook, polling, timer); drops the claim when the
     run finishes. **(Claude)**
-32. One wake at a time per run, in order. A run its own automations keep waking (over about 30 times a minute) is
-    paused and flagged to an administrator. **(Claude)**
+32. One wake at a time per run, in order. **(Claude)** Wake recursion is tracked, so a wake that recalculates
+    attributes that are themselves declared wakes can't loop forever. **(owner, 2026-12-09)** Most such chains end on
+    their own: setting a value to what it already is isn't a change (item 1), so a builder body, which only sets
+    things (item 6), wakes once more and changes nothing. For the rest, each wake carries a depth. A change from
+    outside any wake (a person, a source, a scheduled moment) wakes at depth 0; a change made during a wake wakes
+    whatever it wakes, in this run or another, at that wake's depth plus one. A wake past a limit (about 10, above
+    any legitimate chain) isn't delivered: the change itself still saves, and an administrator is alerted with the
+    chain. This replaces Claude's rate guard (a run its own automations woke over about 30 times a minute was
+    paused), which missed loops through another run. **(Claude)**
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
