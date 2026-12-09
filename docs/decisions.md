@@ -225,14 +225,17 @@ owner proposal, which the owner asked for on 2026-12-01.
     **(owner, 2026-12-01)** Any wake declaration, a plain attribute or a compound, can set a cooldown: when it fires
     again within the cooldown, the extras don't wake. The default is none, since a person who changes a value and
     changes it again within the cooldown would leave the run never recalculating from the final value. **(owner,
-    2026-12-09)** Challenge: the extras should collapse into one wake at the cooldown's end instead of being dropped.
-    An event carries no value (item 2), so that one late wake reads the latest values and the final change is always
-    handled; dropping loses it, the very drawback that keeps the default at none. **(Claude, challenge)** Both kinds
-    set it the same way: `store.status.cooldown(timedelta(minutes=5))`, or `(a & b).cooldown(...)`. A cooldown isn't
-    part of a compound's identity (item 23): the compound is still evaluated once for every run, and each run applies
-    its own declaration's cooldown, on its own timer, when the result reaches it. Bindings take cooldowns too;
-    creation tables don't, since every queue item must create a run (item 10) and a repeated creation from anything
-    else is the constructor's to decline (item 5). **(Claude)**
+    2026-12-09)** The extras collapse into one wake at the cooldown's end instead of being dropped. An event carries
+    no value (item 2), so that one late wake reads the latest values and the final change is always handled.
+    **(Claude, challenge; owner approved, 2026-12-09)** Declarations are a mapping from each attribute or compound to
+    its cooldown; a list or tuple is accepted too, giving each the default, so declarations needn't be verbose. The
+    scaffolding assigns the cooldowns. **(owner, 2026-12-09)** This withdraws Claude's `.cooldown(...)` method. The
+    cooldown sits outside the compound, so it isn't part of its identity (item 23): the compound is still evaluated
+    once for every run, and each run applies its own declaration's cooldown, on its own timer, when the result
+    reaches it. Bindings take cooldowns too; creation tables don't, since every queue item must create a run (item
+    10) and a repeated creation from anything else is the constructor's to decline (item 5). Open: whether this
+    mapping is the template's attribute declarations themselves (item 12), so every declared attribute still wakes by
+    default and opting one out is a value in it, or a separate list of wakes beside them. **(Claude)**
 22. Compounds: a set of attributes plus a Python function returning whether to wake. A template's own stored
     attributes follow the data source protocol, so compounds can use them; only the scheduler's internal per-request
     attributes are excluded. **(owner, 2026-12-01 and 2026-12-02)** Templates are themselves a data source that
@@ -309,12 +312,22 @@ owner proposal, which the owner asked for on 2026-12-01.
 32. One wake at a time per run, in order. **(Claude)** Wake recursion is tracked, so a wake that recalculates
     attributes that are themselves declared wakes can't loop forever. **(owner, 2026-12-09)** Most such chains end on
     their own: setting a value to what it already is isn't a change (item 1), so a builder body, which only sets
-    things (item 6), wakes once more and changes nothing. For the rest, each wake carries a depth. A change from
-    outside any wake (a person, a source, a scheduled moment) wakes at depth 0; a change made during a wake wakes
-    whatever it wakes, in this run or another, at that wake's depth plus one. A wake past a limit (about 10, above
-    any legitimate chain) isn't delivered: the change itself still saves, and an administrator is alerted with the
-    chain. This replaces Claude's rate guard (a run its own automations woke over about 30 times a minute was
-    paused), which missed loops through another run. **(Claude)**
+    things (item 6), wakes once more and changes nothing. **(Claude)** The tracking is a wake trace, like a call stack
+    but for wakes, kept in a `contextvars` context. It works everywhere without wrapping attributes to learn where a
+    change came from, and gives precise control over both wake depth and rapid wakes. **(owner, 2026-12-09)** This
+    withdraws Claude's option of a run's own changes never waking its body. A change made outside any wake (a
+    person, a source, a scheduled moment) starts an empty trace; a change made during a wake passes on the current
+    trace to whatever it wakes, in this run or another. A wake past the depth limit isn't delivered: the change
+    itself still saves, and an administrator is alerted with the trace. **(Claude)** Claude's notes:
+    1. A context doesn't cross processes, and a wake usually runs in another one, so each pending wake stores its
+       trace and the scaffolding restores it into the context when the wake runs.
+    2. A change must be reported (item 31) in the process that made it, where the trace is; a source that learns of
+       its changes later, from the database (a trigger, a poll of our own tables), loses it.
+    3. A delayed wake (item 21) carries the deepest trace among the fires it collapsed, or every cooldown would
+       restart a loop at depth 0.
+    4. A loop through an outside system (an automation changes NinjaOne, a later poll reports it, the run wakes and
+       changes it again) starts a fresh trace each time; only a rapid-wake limit counted per run, whatever the trace,
+       can see it. So both limits are kept: depth from the trace, rapid wakes per run.
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
