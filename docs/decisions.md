@@ -232,10 +232,12 @@ owner proposal, which the owner asked for on 2026-12-01.
     scaffolding assigns the cooldowns. **(owner, 2026-12-09)** This withdraws Claude's `.cooldown(...)` method. The
     cooldown sits outside the compound, so it isn't part of its identity (item 23): the compound is still evaluated
     once for every run, and each run applies its own declaration's cooldown, on its own timer, when the result
-    reaches it. Bindings take cooldowns too; creation tables don't, since every queue item must create a run (item
-    10) and a repeated creation from anything else is the constructor's to decline (item 5). Open: whether this
-    mapping is the template's attribute declarations themselves (item 12), so every declared attribute still wakes by
-    default and opting one out is a value in it, or a separate list of wakes beside them. **(Claude)**
+    reaches it. **(Claude)** Declarations are the wakes; that's their whole purpose. **(owner, 2026-12-10)** So not
+    waking on an attribute means reading it undeclared (item 29), which replaces the opt-out above. **(Claude)** A
+    cooldown on a queue in a creation table only rate-limits it, one creation per cooldown: the queue keeps firing
+    while it has items, so nothing is lost. **(owner, 2026-12-10)** This withdraws Claude's exclusion of creation
+    tables. Every declaration takes a cooldown: wakes, bindings and creation tables all accept the same mapping or
+    list. **(Claude)**
 22. Compounds: a set of attributes plus a Python function returning whether to wake. A template's own stored
     attributes follow the data source protocol, so compounds can use them; only the scheduler's internal per-request
     attributes are excluded. **(owner, 2026-12-01 and 2026-12-02)** Templates are themselves a data source that
@@ -327,7 +329,8 @@ owner proposal, which the owner asked for on 2026-12-01.
        restart a loop at depth 0.
     4. A loop through an outside system (an automation changes NinjaOne, a later poll reports it, the run wakes and
        changes it again) starts a fresh trace each time; only a rapid-wake limit counted per run, whatever the trace,
-       can see it. So both limits are kept: depth from the trace, rapid wakes per run.
+       can see it. So both limits are kept: depth from the trace, rapid wakes per run. **(owner approved,
+       2026-12-10)**
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
