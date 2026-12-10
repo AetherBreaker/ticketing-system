@@ -150,7 +150,11 @@ owner proposal, which the owner asked for on 2026-12-01.
 7. The binding register: static entries, each binding an automation to an event; a bound automation runs on its event
    without the body. The constructor can add entries; decorators on template methods add them as syntactic sugar. A
    subtemplate can be bound the same way, its runs handled by the system. **(owner, 2026-12-02)** A binding's event
-   runs only that binding; an event both declared and bound runs both. **(Claude)**
+   runs only that binding; an event both declared and bound runs both. **(Claude)** Wakes and creations are bindings
+   too: a binding ties an event to the body (a wake), the constructor (a creation), or an automation. **(owner,
+   2026-12-10)** So the creation table (item 8) and the wake declarations (item 21) are a template's creation and
+   wake bindings. A template's own creation bindings are static, since no run of it exists yet; a parent binding a
+   subtemplate is a creation binding added by a run. **(Claude)**
 8. The creation table: the events that create a run of the template. **(owner, 2026-12-02)** It replaces Claude's list
    of what starts a template.
 9. Recurring work can be built two ways. The daily summary email: (a) a daily cron in a template's creation table, so
@@ -236,8 +240,8 @@ owner proposal, which the owner asked for on 2026-12-01.
     waking on an attribute means reading it undeclared (item 29), which replaces the opt-out above. **(Claude)** A
     cooldown on a queue in a creation table only rate-limits it, one creation per cooldown: the queue keeps firing
     while it has items, so nothing is lost. **(owner, 2026-12-10)** This withdraws Claude's exclusion of creation
-    tables. Every declaration takes a cooldown: wakes, bindings and creation tables all accept the same mapping or
-    list. **(Claude)**
+    tables. Every binding (item 7) takes a cooldown, in the same mapping or list whatever its target. **(Claude; owner
+    approved, 2026-12-10)**
 22. Compounds: a set of attributes plus a Python function returning whether to wake. A template's own stored
     attributes follow the data source protocol, so compounds can use them; only the scheduler's internal per-request
     attributes are excluded. **(owner, 2026-12-01 and 2026-12-02)** Templates are themselves a data source that
