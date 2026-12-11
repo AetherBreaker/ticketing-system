@@ -283,7 +283,30 @@ owner proposal, which the owner asked for on 2026-12-01.
     a new version's code meets tasks and bindings an older constructor built: a fix that adds a subtask doesn't add
     it to runs already open, and attributes the new version adds start unset, as a date not yet known does (item
     17). Proposed: (2), since a version change mid-run is then deliberate and checked, and a fix can still reach a
-    months-long run. **(Claude)**
+    months-long run. **(Claude)** A run records the changes made to it over its life, each atomic; that's probably
+    how a run's live data is persisted anyway. Replaying them onto a fresh run is how a run migrates. Runs never
+    migrate automatically: someone migrates them explicitly and can preview the result. Changes that wouldn't make a
+    difference are replaced by later ones; all that matters is that a replay reaches the same final shape as the
+    live run. Changes to the scaffolding or a data source are foundational and apply to everything on deploy, which
+    is accepted, carefully; most such changes (bug fixes) should apply everywhere anyway. **(owner, 2026-12-11)** This
+    settles (2) with replay as the mechanism, and the preview replaces the refusal check: it shows recorded changes
+    the new version has no place for. Claude's amendments:
+    1. Restoring and migrating are different replays. Restoring replays everything, reaching the identical shape.
+       Migrating can't: replaying the old code's own writes (due dates from a wrong offset) restores the behaviour
+       the migration is meant to fix. So a migration replays only changes from outside the run (people, sources,
+       other runs, the scheduler's firings), told apart by their origin (item 32), through the new version's
+       constructor and body, which recompute the rest. That also lets a fix that adds a subtask add it to open runs.
+    2. A replay acts on nothing outside the run: no email, no outside system, no other run started, or a migration
+       would resend everything the run ever sent (bodies can act, item 6). The preview is such a replay, shown as
+       the difference from the live run.
+    3. Each change records its time, and during a replay "now" is that time, so template code reads the time from
+       its context, never the wall clock; otherwise "three days before install" replays differently.
+    4. Compaction: a change is replaced only by a later change to the same attribute from the same origin with no
+       wake between them, since those were merged into one wake anyway (items 21 and 32); a migration then sees
+       the same outside history the run did.
+    5. The interface lists tasks across runs ("mine, due this week"), which a log can't answer quickly, so current
+       values also live in ordinary tables, written in the same transaction as the log; the log is the record and
+       the source of replays. **(Claude)**
 19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
     automation needing a value from outside it queries an attribute; one needing a value from another context running
     in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
