@@ -150,11 +150,21 @@ owner proposal, which the owner asked for on 2026-12-01.
    **(Claude)** Restated 2026-12-11 for later decisions: "a binding" here is an automation bound to its event (item
    7). The body's run count is now unpredictable: it runs on any of its wakes, unrelated ones included, and cooldowns
    and collapsing (items 21 and 32) merge several events into one run, so a send in the body would fire on the wrong
-   events and an unknowable number of times. Item 32's loops ending on their own also relies on set-only bodies. For
-   a field changed by hand, the options: (1) the body always wins, and derived fields are read-only, changed only
-   through their attribute; (2) a hand change holds until the attribute it's derived from next changes; (3) a hand
-   change detaches the field for good, marked as such, with a way to make it follow again. Proposed: (3).
-   **(Claude)**
+   events and an unknowable number of times. Item 32's loops ending on their own also relies on set-only bodies.
+   **(Claude)** Things that run once can be done in the body; that's why wake criteria can be set on the template
+   itself. A template with one job and a simple wake criterion, one real branch of execution, is far easier to read
+   with them in its body. One complicated enough to perform several actions on several criteria should defer them to
+   automations the constructor binds to those criteria. These are guidelines, not rules, and real templates will
+   fall into both buckets. **(owner, 2026-12-11)** This withdraws Claude's rule. For the builder, which bucket a
+   template falls in is the builder's choice, not the user's, decided at build time like item 9. A body that acts
+   and also changes an attribute it wakes on runs once more and acts twice, so a simple template keeps the two
+   apart. **(Claude)** The owner asked what body-set fields are, and how they differ from attributes on the
+   template's own data source (2026-12-11). They don't: a run's tasks hold its live state (item 4), so a task's due
+   date is an attribute of the template's data source. What was meant is a derived attribute, one the template keeps
+   computed from another (a subtask due three days after the install date, item 12). Options for a derived attribute
+   a person changes by hand: (1) the template always wins, and a hand change is overwritten when the attribute is
+   next recomputed; (2) a hand change holds until the attribute it's derived from next changes; (3) a hand change
+   detaches it for good, marked as such, with a way to make it follow again. Proposed: (3). **(Claude)**
 7. The binding register: static entries, each binding an automation to an event; a bound automation runs on its event
    without the body. The constructor can add entries; decorators on template methods add them as syntactic sugar. A
    subtemplate can be bound the same way, its runs handled by the system. **(owner, 2026-12-02)** A binding's event
@@ -397,8 +407,8 @@ owner proposal, which the owner asked for on 2026-12-01.
     whose wakes don't conflict, off by default. **(Claude, challenge; owner agreed, 2026-12-11)** How runs are spread
     over processes is still to be discussed. Wake recursion is tracked, so a wake that
     recalculates attributes that are themselves declared wakes can't loop forever. **(owner, 2026-12-09)** Most such
-    chains end on their own: setting a value to what it already is isn't a change (item 1), so a builder body, which
-    only sets things (item 6), wakes once more and changes nothing. **(Claude)** The tracking is a wake trace, like a
+    chains end on their own: setting a value to what it already is isn't a change (item 1), so a body that only sets
+    things wakes once more and changes nothing (item 6). **(Claude)** The tracking is a wake trace, like a
     call stack but for wakes, kept in a `contextvars` context. It works everywhere without wrapping attributes to
     learn where a change came from, and gives precise control over both wake depth and rapid wakes. **(owner,
     2026-12-09)** This withdraws Claude's option of a run's own changes never waking its body. A change made outside
