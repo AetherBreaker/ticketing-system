@@ -216,7 +216,14 @@ owner proposal, which the owner asked for on 2026-12-01.
     task" rather than "New from template" (an inbox's tasks come from the template watching it); nobody picks the
     built-in template, it's what "New task" means. It exists because templates are always what fires (item 4), and a
     hand-made task's reminders fire too. If reminders are task settings the engine schedules (item 20), a hand-made
-    task needs no template and this is withdrawn, so it's decided with item 20. **(Claude)**
+    task needs no template and this is withdrawn, so it's decided with item 20. **(Claude)** Approved: making plain
+    tasks runs of a built-in template centralizes their functionality, even with reminders as task settings.
+    **(owner, 2026-12-11)** R3.2 lets a plain task repeat on a schedule, but a template's own creation bindings are
+    static (item 7), so the built-in template can't hold one per task. Options: (1) "make this repeat" saves the task
+    as a small template of its own, with a cron in its creation table (item 9); (2) a repeat is a record of its own
+    (the schedule plus the task's fields), and the built-in template's creation table binds one queue from a repeats
+    source, which adds an item carrying those fields each time a repeat comes due. Proposed: (2), so plain tasks stay
+    data rather than templates, and each repeat is still a new run (item 9). **(Claude)**
 15. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude; owner: already
     assumed, 2026-12-11)**
 16. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)**
@@ -231,7 +238,11 @@ owner proposal, which the owner asked for on 2026-12-01.
     This withdraws Claude's explicit value passing.
 20. Reminders (R3.1, R3.3 to R3.5) are task settings, like a due date: who, when (R3.7's three timings), daily nagging
     and escalation, with defaults per template. The engine schedules them; bindings never send reminders.
-    **(Claude)**
+    **(Claude)** Reminders are task settings. A plain task's come from the built-in template (item 14). In a
+    template, reminders are made of the same pieces as anything else it does, but the editor has dedicated reminder
+    sections, and the builder writes those pieces for you; advanced templates and automations build them by hand and
+    can customize them further. **(owner, 2026-12-11: how the owner envisions it, not a ruling, and not to be read
+    narrowly)** This withdraws Claude's engine scheduling reminders that bindings never send.
 
 ### Execution
 
@@ -315,7 +326,7 @@ owner proposal, which the owner asked for on 2026-12-01.
     groups (`(a | b) & c` is `(a & c) | (b & c)`), each group its own compound, so an `|` at the top is just several
     wake declarations; one change that makes several groups true wakes the run once. **(Claude; owner approved,
     2026-12-09)** Build note, no tradeoff: a branch that's only a schedule needs no evaluation, since the scheduler
-    fires it directly. **(Claude)** The owner asked why comparisons can't overload `==` (`__eq__`), which then needs
+    fires it directly. **(Claude; owner agreed, 2026-12-11)** The owner asked why comparisons can't overload `==` (`__eq__`), which then needs
     `__hash__` for compounds to be mapping keys (item 21) (2026-12-11). They can, as SQLAlchemy's columns do, so this
     replaces Claude's prebuilt comparisons: `(store.status == "open") & (store.region == "east")`. Each comparison
     needs its parentheses, since `&` binds tighter than `==`; without them Python reads a chained comparison, which
@@ -323,7 +334,8 @@ owner proposal, which the owner asked for on 2026-12-01.
     at declaration rather than silently picking one side. A dict compares keys with `==` when their hashes match, and
     our `==` returns a compound, so the one exception is the result of `==` and `!=`, whose `bool()` answers whether
     both sides are the same declaration (item 23's identity), as SQLAlchemy's does; `__hash__` hashes that identity.
-    On a run an attribute is its value (item 13), so `==` in a body is ordinary. **(Claude)**
+    On a run an attribute is its value (item 13), so `==` in a body is ordinary. **(Claude; owner approved,
+    2026-12-11)**
 28. In the builder, schedules are only `scheduler.cron(...)` and `scheduler.at(...)`; declaring a raw tick (minute,
     day) is for advanced templates. **(Claude; reworded for item 26 and owner approved, 2026-12-11)**
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Every read
@@ -338,7 +350,12 @@ owner proposal, which the owner asked for on 2026-12-01.
     safe and shared across processes; most will likely go through the database, which solves most of that. **(owner,
     2026-12-11)** One case for that review: a schedule is registered at declaration in every process that loads its
     template (item 26), but must fire once, so the clock runs in one process (the worker, decision 15) and the others
-    only subscribe. **(Claude)**
+    only subscribe. **(Claude)** The schedule might live in the database instead. **(owner, 2026-12-11)** Then it's
+    shared across processes and survives restarts. A handle needs nothing stored, being the normalized time (item
+    26), so the database holds the subscriptions (which runs and published templates wait on which handle) and the
+    pending moments, delayed cooldown wakes included. Firing still happens once: the worker's clock (decision 15)
+    reads those rows. Writing at subscription rather than at import also keeps database access out of code loading,
+    which Django warns against. **(Claude)**
 32. One wake at a time per run, in order. **(Claude)** No, or at least a static flag saying whether a template
     tolerates parallel wakes, on by default so simultaneous edits in the web editor don't feel weird. A template's
     private data source keeps its attributes thread safe, and possibly synced across processes, depending on how
@@ -350,7 +367,8 @@ owner proposal, which the owner asked for on 2026-12-01.
     arrive meanwhile collapsing into one follow-up wake, as cooldowns do; an event carries no value (item 2), so the
     last wake reads the final values. A save is the attribute change and happens at once; only the recalculation
     waits, behind at most one wake. Different runs still wake in parallel. The flag can stay for advanced templates
-    whose wakes don't conflict, off by default. **(Claude, challenge)** Wake recursion is tracked, so a wake that
+    whose wakes don't conflict, off by default. **(Claude, challenge; owner agreed, 2026-12-11)** How runs are spread
+    over processes is still to be discussed. Wake recursion is tracked, so a wake that
     recalculates attributes that are themselves declared wakes can't loop forever. **(owner, 2026-12-09)** Most such
     chains end on their own: setting a value to what it already is isn't a change (item 1), so a builder body, which
     only sets things (item 6), wakes once more and changes nothing. **(Claude)** The tracking is a wake trace, like a
