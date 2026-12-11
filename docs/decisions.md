@@ -305,7 +305,11 @@ owner proposal, which the owner asked for on 2026-12-01.
        so nothing is ever sent. That assumes constructors never act (send an email), which is left to trust, not
        enforced, since only we work in this repo. **(owner, 2026-12-11)** So in a migration, values the body
        computes in code are unset until the run's next wake, which the preview shows; links like attribute plus
-       offset (item 12) recompute during the replay. **(Claude)**
+       offset (item 12) recompute during the replay. **(Claude)** Values the body computes are derived attributes,
+       and the replay plays them back. **(owner, 2026-12-11)** Reading, to confirm: a migration skips only the
+       constructor's own writes, which the new constructor makes again, and plays back everything else, derived
+       values included; the new body recomputes those from the run's next wake. This narrows amendment 1.
+       **(Claude)**
     3. Each change records its time, and during a replay "now" is that time, so template code reads the time from
        its context, never the wall clock; otherwise "three days before install" replays differently. **(Claude)**
        False while one-time responses to events aren't replayed: "three days before install" is recomputed from
@@ -313,7 +317,7 @@ owner proposal, which the owner asked for on 2026-12-01.
        mean the run's state wasn't saved properly. **(owner, 2026-12-11)** Withdrawn as stated. What's left is a
        constructor reading the clock (a weekly list created by cron, due "this Friday"): its writes are the run's
        own, so a migration doesn't replay them and recomputes them at migration time. Proposed: a replayed
-       constructor gets the run's original creation time as "now". **(Claude)**
+       constructor gets the run's original creation time as "now". **(Claude; owner approved, 2026-12-11)**
     4. Compaction: a change is replaced only by a later change to the same attribute from the same origin with no
        wake between them, since those were merged into one wake anyway (items 21 and 32); a migration then sees
        the same outside history the run did. **(owner approved for now, 2026-12-11)**
@@ -326,7 +330,13 @@ owner proposal, which the owner asked for on 2026-12-01.
        whoever edits it, and faster at scale. Queries read a view and a table alike, so (1) can become (2) later
        without changing them. Proposed: (1). Either way, editing the log by hand bypasses the engine: nothing
        wakes, and links don't recompute, so a change meant to have consequences is made through the interface, as
-       a hand change. **(Claude)**
+       a hand change. **(Claude)** The owner asked for the tradeoffs (2026-12-11). The view keeps one copy, so it
+       can't drift, and its column mapping is one declarative query; but every read works out latest values from the
+       log, slowing as history grows, and filters on current values can't use ordinary indexes. Trigger tables read
+       as fast as any table, with typed, indexed columns; but they're a second copy, correct only while the trigger
+       (procedural SQL in a migration, harder to test than Python) is, needing a rebuild command to repair drift,
+       and each new attribute or column changes the trigger. A materialized view fails the requirement, stale until
+       refreshed; so does writing both from the application, which a hand edit to the log bypasses. **(Claude)**
 19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
     automation needing a value from outside it queries an attribute; one needing a value from another context running
     in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
