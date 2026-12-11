@@ -345,7 +345,7 @@ owner proposal, which the owner asked for on 2026-12-01.
        back onto columns. A trigger can't see the Python context, so the application passes each transaction's
        origin (item 32) in a transaction-local setting the trigger reads; a psql edit is recorded with no origin.
        django-pghistory does this (triggers, with `pghistory.context` attaching metadata and middleware the user),
-       to check for Django 6.1 support. Costs: hand edits go to the tables, and editing the log by hand no longer
+       its release (3.9.2) declaring Django up to 6.0 with no upper pin, so 6.1 installs but is untested. Costs: hand edits go to the tables, and editing the log by hand no longer
        changes current values, the log being history; the tables persist the live state and the log serves
        migrations, with replayed entries keeping their original origin and time; and a trigger bug corrupts history
        rather than what people see, caught at a migration's preview. R4.2's audit logs come from the same history.
