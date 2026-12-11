@@ -223,7 +223,13 @@ owner proposal, which the owner asked for on 2026-12-01.
     as a small template of its own, with a cron in its creation table (item 9); (2) a repeat is a record of its own
     (the schedule plus the task's fields), and the built-in template's creation table binds one queue from a repeats
     source, which adds an item carrying those fields each time a repeat comes due. Proposed: (2), so plain tasks stay
-    data rather than templates, and each repeat is still a new run (item 9). **(Claude)**
+    data rather than templates, and each repeat is still a new run (item 9). **(Claude)** A repeating task is just a
+    template. There's a library of templates: saved snapshots of templates, not templates themselves, which can be
+    loaded, edited and saved as a live template. It offers a simple one mirroring the built-in task template with a
+    creation schedule. That's simpler and uses mechanisms already planned. **(owner, 2026-12-11)** This withdraws
+    Claude's "make this repeat" and repeats source. R3.2 makes repeating optional per task, and R4.5 item 6 leans
+    towards builders being administrators only, so repeating tasks would be too; to settle with permissions.
+    **(Claude)**
 15. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude; owner: already
     assumed, 2026-12-11)**
 16. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)**
@@ -242,7 +248,14 @@ owner proposal, which the owner asked for on 2026-12-01.
     template, reminders are made of the same pieces as anything else it does, but the editor has dedicated reminder
     sections, and the builder writes those pieces for you; advanced templates and automations build them by hand and
     can customize them further. **(owner, 2026-12-11: how the owner envisions it, not a ruling, and not to be read
-    narrowly)** This withdraws Claude's engine scheduling reminders that bindings never send.
+    narrowly)** This withdraws Claude's engine scheduling reminders that bindings never send. A reminder is likely a
+    prebuilt automation: it takes configuration (which users to remind, and the like) and returns a closure, or a
+    partial, following the automation protocol; a closure is preferred for its explicit typing. The built-in task
+    template has it built in, configured from the options given when a plain task is created; in custom templates
+    the builder wires it to the parts of the run that want reminders. **(owner, 2026-12-11)** A closure holding
+    values freezes them, and a task's assignees change (R2.12: team members come and go), so the configuration also
+    accepts attributes, which the closure reads when it runs, in the run's context (item 11):
+    `remind(to=task.assignees)` reminds whoever is assigned at that moment. **(Claude)**
 
 ### Execution
 
@@ -356,7 +369,7 @@ owner proposal, which the owner asked for on 2026-12-01.
     26), so the database holds the subscriptions (which runs and published templates wait on which handle) and the
     pending moments, delayed cooldown wakes included. Firing still happens once: the worker's clock (decision 15)
     reads those rows. Writing at subscription rather than at import also keeps database access out of code loading,
-    which Django warns against. **(Claude)**
+    which Django warns against. **(Claude; owner approved, 2026-12-11)**
 32. One wake at a time per run, in order. **(Claude)** No, or at least a static flag saying whether a template
     tolerates parallel wakes, on by default so simultaneous edits in the web editor don't feel weird. A template's
     private data source keeps its attributes thread safe, and possibly synced across processes, depending on how
