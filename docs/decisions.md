@@ -198,12 +198,20 @@ owner proposal, which the owner asked for on 2026-12-01.
        memory. Each subscriber still gets every item, nothing is copied, and Postgres does the locking.
        Since then (2026-12-11): a pop committing with the wake's changes (amendment 5, approved) is only possible
        when the queue and the run's changes share one database transaction, and the owner expects most sources to go
-       through the database. Rows are shared by design, so the memory-saving queue object isn't needed.
+       through the database. Rows are shared by design, so the memory-saving queue object isn't needed. **(owner
+       approved; recorded 2026-12-11)**
     2. Never drop items: a subscriber falls far behind only when it's broken, and the items are then needed to replay
        once it's fixed. Past a limit an administrator is alerted; items are trimmed once every subscriber has read
        them. Since then (2026-12-11): queues create runs, so a dropped item is a lost ticket, an email nobody sees;
        and a cooldown legitimately backs a queue up (item 21: 100 items take about 8 hours at 5 minutes). Trimming
-       loses nothing, since the run created from an item keeps it (amendment 4).
+       loses nothing, since the run created from an item keeps it (amendment 4). **(owner approved, 2026-12-11)**
+       Items aren't kept forever: once every subscriber has consumed one successfully, it's pruned, all the more if
+       items are pickled Python objects, which grow quickly. **(owner, 2026-12-11)** An item set aside after three
+       failures (amendment 5) wasn't consumed successfully, so it stays until an administrator retries or discards
+       it. Items wait across deploys (a backlog, or a broken subscriber whose fix is the deploy), and a pickled item
+       may not load once its class has changed, failing the very replay it was kept for; stored as JSON, each source
+       turning its item into plain data and back, it survives deploys and an administrator can read a set-aside one.
+       Proposed: JSON. **(Claude)**
     3. A constructor can decline an item (item 5). **(owner, 2026-12-02)** Only templates subscribe to queues, never
        compounds. **(Claude; owner approved, 2026-12-04)** A source declares each queue statically with a fixed
        filter, so it provides its queues pre-filtered and templates don't filter; a new filter is a new queue. A single
