@@ -208,10 +208,12 @@ owner proposal, which the owner asked for on 2026-12-01.
        Items aren't kept forever: once every subscriber has consumed one successfully, it's pruned, all the more if
        items are pickled Python objects, which grow quickly. **(owner, 2026-12-11)** An item set aside after three
        failures (amendment 5) wasn't consumed successfully, so it stays until an administrator retries or discards
-       it. Items wait across deploys (a backlog, or a broken subscriber whose fix is the deploy), and a pickled item
-       may not load once its class has changed, failing the very replay it was kept for; stored as JSON, each source
-       turning its item into plain data and back, it survives deploys and an administrator can read a set-aside one.
-       Proposed: JSON. **(Claude)**
+       it. **(Claude; owner approved, 2026-12-11)** Items wait across deploys (a backlog, or a broken subscriber
+       whose fix is the deploy), and a pickled item may not load once its class has changed, failing the very replay
+       it was kept for; stored as JSON, each source turning its item into plain data and back, it survives deploys
+       and an administrator can read a set-aside one. Proposed: JSON. **(Claude)** No rule: how items are stored is
+       the source author's choice, and a queue storing pickled objects handles that choice's consequences or accepts
+       its dangers. **(owner, 2026-12-11)** This withdraws Claude's JSON.
     3. A constructor can decline an item (item 5). **(owner, 2026-12-02)** Only templates subscribe to queues, never
        compounds. **(Claude; owner approved, 2026-12-04)** A source declares each queue statically with a fixed
        filter, so it provides its queues pre-filtered and templates don't filter; a new filter is a new queue. A single
@@ -274,7 +276,14 @@ owner proposal, which the owner asked for on 2026-12-01.
     is counted from a known date, so it can't slip. **(Claude; owner approved, 2026-12-11)**
 18. Runs keep the template version they started with. An administrator can move a run to the latest version, so a fix
     can reach a months-long store opening; the move is refused when that version drops or retypes an attribute the
-    run uses. **(Claude)**
+    run uses. **(Claude)** Restated 2026-12-11. Options: (1) every run always uses the latest version, a save that
+    would drop or retype an attribute an open run holds being refused; (2) runs keep their version, and an
+    administrator can move one run, or all open runs of a template, to the latest, with that same check; (3) runs
+    keep their version and are never moved. The constructor already ran under the old version, so under (1) or (2)
+    a new version's code meets tasks and bindings an older constructor built: a fix that adds a subtask doesn't add
+    it to runs already open, and attributes the new version adds start unset, as a date not yet known does (item
+    17). Proposed: (2), since a version change mid-run is then deliberate and checked, and a fix can still reach a
+    months-long run. **(Claude)**
 19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
     automation needing a value from outside it queries an attribute; one needing a value from another context running
     in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
