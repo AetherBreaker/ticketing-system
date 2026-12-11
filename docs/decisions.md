@@ -309,7 +309,7 @@ owner proposal, which the owner asked for on 2026-12-01.
        and the replay plays them back. **(owner, 2026-12-11)** Reading, to confirm: a migration skips only the
        constructor's own writes, which the new constructor makes again, and plays back everything else, derived
        values included; the new body recomputes those from the run's next wake. This narrows amendment 1.
-       **(Claude)**
+       **(Claude; owner confirmed, 2026-12-11)**
     3. Each change records its time, and during a replay "now" is that time, so template code reads the time from
        its context, never the wall clock; otherwise "three days before install" replays differently. **(Claude)**
        False while one-time responses to events aren't replayed: "three days before install" is recomputed from
@@ -337,6 +337,19 @@ owner proposal, which the owner asked for on 2026-12-01.
        (procedural SQL in a migration, harder to test than Python) is, needing a rebuild command to repair drift,
        and each new attribute or column changes the trigger. A materialized view fails the requirement, stale until
        refreshed; so does writing both from the application, which a hand edit to the log bypasses. **(Claude)**
+       Would it be better the other way round, the log capturing its values from the tables? **(owner,
+       2026-12-11)** Likely yes; it's the usual direction for history. Current values are ordinary Django models
+       (tasks with real columns; template-specific attributes, which vary per template, in one generic table), read
+       and written normally. A trigger on those tables appends each change to the log, so every write path is
+       recorded, the admin panel and psql included, and the trigger only appends, far simpler than mapping the log
+       back onto columns. A trigger can't see the Python context, so the application passes each transaction's
+       origin (item 32) in a transaction-local setting the trigger reads; a psql edit is recorded with no origin.
+       django-pghistory does this (triggers, with `pghistory.context` attaching metadata and middleware the user),
+       to check for Django 6.1 support. Costs: hand edits go to the tables, and editing the log by hand no longer
+       changes current values, the log being history; the tables persist the live state and the log serves
+       migrations, with replayed entries keeping their original origin and time; and a trigger bug corrupts history
+       rather than what people see, caught at a migration's preview. R4.2's audit logs come from the same history.
+       Proposed: tables first, the log captured by trigger. **(Claude)**
 19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
     automation needing a value from outside it queries an attribute; one needing a value from another context running
     in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
