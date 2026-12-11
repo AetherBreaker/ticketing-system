@@ -343,8 +343,8 @@ owner proposal, which the owner asked for on 2026-12-01.
        and written normally. A trigger on those tables appends each change to the log, so every write path is
        recorded, the admin panel and psql included, and the trigger only appends, far simpler than mapping the log
        back onto columns. A trigger can't see the Python context, so the application passes each transaction's
-       origin (item 32) in a transaction-local setting the trigger reads; a psql edit is recorded with no origin.
-       django-pghistory does this (triggers, with `pghistory.context` attaching metadata and middleware the user);
+       origin (item 32) in a transaction-local setting the trigger reads; a psql edit is recorded with no origin,
+       which counts as a hand change and so detaches a derived attribute (item 32). django-pghistory does this (triggers, with `pghistory.context` attaching metadata and middleware the user);
        its release (3.9.2) declares Django up to 6.0 with no upper pin, so 6.1 installs but is untested. Costs: hand
        edits go to the tables, and editing the log by hand no longer changes current values, the log being history;
        the tables persist the live state and the log serves migrations, with replayed entries keeping their original
