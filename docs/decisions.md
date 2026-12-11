@@ -305,11 +305,12 @@ owner proposal, which the owner asked for on 2026-12-01.
     wake declarations; one change that makes several groups true wakes the run once. **(Claude; owner approved,
     2026-12-09)** A group that's only a schedule needs no evaluation, since the scheduler fires it directly.
     **(Claude)**
-28. In the builder, schedules are only the cron and relative-time compounds; declaring a tick on its own is for
-    advanced templates. **(Claude)**
-29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Such reads
-    are fresh from the source; declared values are read from the run's stored copy, updated when the source reports a
-    change. **(Claude)**
+28. In the builder, schedules are only `scheduler.cron(...)` and `scheduler.at(...)`; declaring a raw tick (minute,
+    day) is for advanced templates. **(Claude; reworded 2026-12-11 for item 26)**
+29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Every read
+    is fresh from the source, declared or not; caching is the source's business (decision 21). This withdraws
+    Claude's stored copy of declared values, which gave declarations a second purpose besides waking (item 21).
+    **(Claude, 2026-12-11)**
 30. Moving a due date, through its attribute or by hand, is an attribute change, so an event anything can bind to;
     reminders follow their date by themselves. **(owner raised, 2026-12-01; Claude)**
 31. Every source lists the attributes it offers; returns a value when read, computing it then if it wants; accepts a
