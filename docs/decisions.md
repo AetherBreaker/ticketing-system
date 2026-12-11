@@ -296,17 +296,37 @@ owner proposal, which the owner asked for on 2026-12-01.
        the migration is meant to fix. So a migration replays only changes from outside the run (people, sources,
        other runs, the scheduler's firings), told apart by their origin (item 32), through the new version's
        constructor and body, which recompute the rest. That also lets a fix that adds a subtask add it to open runs.
+       **(owner approved, 2026-12-11)**
     2. A replay acts on nothing outside the run: no email, no outside system, no other run started, or a migration
        would resend everything the run ever sent (bodies can act, item 6). The preview is such a replay, shown as
-       the difference from the live run.
+       the difference from the live run. **(Claude)** A replay keeps what came from outside: a run built from an
+       email reuses that email as its foundation. What fires once, off an event, doesn't run: restoring or
+       migrating never runs the body, only creations and attribute assignments, writing data into the run's state,
+       so nothing is ever sent. That assumes constructors never act (send an email), which is left to trust, not
+       enforced, since only we work in this repo. **(owner, 2026-12-11)** So in a migration, values the body
+       computes in code are unset until the run's next wake, which the preview shows; links like attribute plus
+       offset (item 12) recompute during the replay. **(Claude)**
     3. Each change records its time, and during a replay "now" is that time, so template code reads the time from
-       its context, never the wall clock; otherwise "three days before install" replays differently.
+       its context, never the wall clock; otherwise "three days before install" replays differently. **(Claude)**
+       False while one-time responses to events aren't replayed: "three days before install" is recomputed from
+       whatever the replay sets the install date to, the same result unless the install date changed, which would
+       mean the run's state wasn't saved properly. **(owner, 2026-12-11)** Withdrawn as stated. What's left is a
+       constructor reading the clock (a weekly list created by cron, due "this Friday"): its writes are the run's
+       own, so a migration doesn't replay them and recomputes them at migration time. Proposed: a replayed
+       constructor gets the run's original creation time as "now". **(Claude)**
     4. Compaction: a change is replaced only by a later change to the same attribute from the same origin with no
        wake between them, since those were merged into one wake anyway (items 21 and 32); a migration then sees
-       the same outside history the run did.
+       the same outside history the run did. **(owner approved for now, 2026-12-11)**
     5. The interface lists tasks across runs ("mine, due this week"), which a log can't answer quickly, so current
        values also live in ordinary tables, written in the same transaction as the log; the log is the record and
-       the source of replays. **(Claude)**
+       the source of replays. **(Claude)** Can the current values be pulled from the log itself, so a hand edit to a
+       log entry changes them too and they never fall out of sync? **(owner, 2026-12-11)** Yes, two ways: (1) a
+       database view over the log, always in sync with nothing to maintain, computing the latest values on every
+       query, which is fine at this company's size; (2) tables kept by a database trigger on the log, in sync
+       whoever edits it, and faster at scale. Queries read a view and a table alike, so (1) can become (2) later
+       without changing them. Proposed: (1). Either way, editing the log by hand bypasses the engine: nothing
+       wakes, and links don't recompute, so a change meant to have consequences is made through the interface, as
+       a hand change. **(Claude)**
 19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
     automation needing a value from outside it queries an attribute; one needing a value from another context running
     in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
