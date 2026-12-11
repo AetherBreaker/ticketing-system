@@ -166,8 +166,8 @@ owner proposal, which the owner asked for on 2026-12-01.
    a person changes by hand: (1) the template always wins, and a hand change is overwritten when the attribute is
    next recomputed; (2) a hand change holds until the attribute it's derived from next changes; (3) a hand change
    detaches it for good, marked as such, with a way to make it follow again. Proposed: (3). **(Claude; owner
-   approved, 2026-12-11)** This covers item 16's dates. The trace (item 32) tells a hand change apart: a person's
-   write is made outside any wake. **(Claude)**
+   approved, 2026-12-11)** This covers item 16's dates. A change's origin (item 32) tells a hand change apart: it
+   names the person who made it through the interface. **(Claude)**
 7. The binding register: static entries, each binding an automation to an event; a bound automation runs on its event
    without the body. The constructor can add entries; decorators on template methods add them as syntactic sugar. A
    subtemplate can be bound the same way, its runs handled by the system. **(owner, 2026-12-02)** A binding's event
@@ -446,7 +446,14 @@ owner proposal, which the owner asked for on 2026-12-01.
     attributes fires only when something outside the run changes it; when the run changes it, it does what's needed
     there. A constructor's writes don't wake its run either, the body's first run following anyway (item 6). With
     this, a body never wakes itself again (above), and the limits only meet loops through other runs or outside
-    systems. **(Claude)**
+    systems. **(Claude)** A better shape, but where a change comes from must be identified, or a hand change made
+    during a wake could have its own wake suppressed; at minimum each change's origin is tracked, likely simplified
+    to "was this a hand change?". **(owner, 2026-12-11)** The origin is the change's trace plus, for a change made
+    through the interface, the person who made it. A hand change is made in a person's request, whose context has no
+    trace, so it's never taken for the run's own change even mid-wake; it joins the follow-up wake. "Was this a hand
+    change?" alone can't decide suppression: a parent's or a source's change landing while a run is mid-wake isn't a
+    hand change either, and must still wake it. So suppression asks "did this run make it?", from the trace, and
+    detaching (item 6) asks "was it a hand change?", from the person. **(Claude)**
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
