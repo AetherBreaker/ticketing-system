@@ -158,13 +158,15 @@ owner proposal, which the owner asked for on 2026-12-01.
    fall into both buckets. **(owner, 2026-12-11)** This withdraws Claude's rule. For the builder, which bucket a
    template falls in is the builder's choice, not the user's, decided at build time like item 9. A body that acts
    and also changes an attribute it wakes on runs once more and acts twice, so a simple template keeps the two
-   apart. **(Claude)** The owner asked what body-set fields are, and how they differ from attributes on the
+   apart. **(Claude)** Self-waking is blocked instead (item 32). **(owner, 2026-12-11)** The owner asked what body-set fields are, and how they differ from attributes on the
    template's own data source (2026-12-11). They don't: a run's tasks hold its live state (item 4), so a task's due
    date is an attribute of the template's data source. What was meant is a derived attribute, one the template keeps
    computed from another (a subtask due three days after the install date, item 12). Options for a derived attribute
    a person changes by hand: (1) the template always wins, and a hand change is overwritten when the attribute is
    next recomputed; (2) a hand change holds until the attribute it's derived from next changes; (3) a hand change
-   detaches it for good, marked as such, with a way to make it follow again. Proposed: (3). **(Claude)**
+   detaches it for good, marked as such, with a way to make it follow again. Proposed: (3). **(Claude; owner
+   approved, 2026-12-11)** This covers item 16's dates. The trace (item 32) tells a hand change apart: a person's
+   write is made outside any wake. **(Claude)**
 7. The binding register: static entries, each binding an automation to an event; a bound automation runs on its event
    without the body. The constructor can add entries; decorators on template methods add them as syntactic sugar. A
    subtemplate can be bound the same way, its runs handled by the system. **(owner, 2026-12-02)** A binding's event
@@ -252,7 +254,8 @@ owner proposal, which the owner asked for on 2026-12-01.
     first release. **(owner, 2026-12-11)** So repeating tasks are made by managers and up. **(Claude)**
 15. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude; owner: already
     assumed, 2026-12-11)**
-16. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)**
+16. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)** Generalized to
+    every derived attribute, with a way to make it follow again (item 6). **(owner approved, 2026-12-11)**
 17. Subtasks counted from a date not yet set (the install date) have no due date until it's set; the step that sets it
     is counted from a known date, so it can't slip. **(Claude; owner approved, 2026-12-11)**
 18. Runs keep the template version they started with. An administrator can move a run to the latest version, so a fix
@@ -428,6 +431,21 @@ owner proposal, which the owner asked for on 2026-12-01.
        2026-12-10)**
     5. With the challenge above, a wake arriving while one runs joins the follow-up wake, which, like a delayed wake,
        carries the deepest trace it collapsed.
+
+    Self-waking is blocked. A data source attribute, when written, checks whether the writing context woke from that
+    same attribute changing, and the scaffolding uses that to suppress the extra wake; unless there's a better
+    shape. Any problem self-waking could solve almost certainly has a better solution, or means the system needs
+    extending, so it's blocked entirely rather than allowed. **(owner, 2026-12-11)** Shape proposed: checking only
+    the attribute it woke from misses a body that woke on `status` and writes `completed_at`, which it also wakes on.
+    The trace already names the run making a change, so the dispatch skips that run: a change made during a run's
+    wake never wakes that same run, body or bindings, whichever attribute it is, and nothing is checked on write.
+    The rejected 2.2.1 failed on detecting where a change came from, which the trace now does. Only the run making
+    the change is skipped, not runs earlier in the trace: a parent woken when its subtemplate finishes, after the
+    parent changed something the subtemplate uses, is legitimate. The cost: a binding on one of a run's own
+    attributes fires only when something outside the run changes it; when the run changes it, it does what's needed
+    there. A constructor's writes don't wake its run either, the body's first run following anyway (item 6). With
+    this, a body never wakes itself again (above), and the limits only meet loops through other runs or outside
+    systems. **(Claude)**
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
