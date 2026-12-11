@@ -118,8 +118,10 @@ All by email at minimum. **(owner, 2026-11-20)**
       editor saves what it builds as a Python file, which can then be edited and resaved as an advanced automation.
       The editor reopens an edited file only if it still matches the structure editor-built automations follow,
       checked by parsing it with `ast`. **(owner, 2026-11-24)**
-   6. Builders: likely administrators only. **(owner leaning)** Importing Python files is always administrators only,
-      whoever can use the editor. **(owner, 2026-11-24)**
+   6. Builders: likely managers and up use the editor; advanced templates and imported Python files are always
+      administrators only. **(owner, 2026-11-24; managers 2026-12-11)** Managers might later be limited to the
+      library's saved templates, each defining its own editor; deferred to after the first release. **(owner,
+      2026-12-11)**
    7. Examples to build **(owner, 2026-11-30)**: a store opening's whole structure (R2.7), assigned across
       departments, with some pieces firing further automations when completed; a manager termination, whose filled-in
       form becomes a ticket with a button that approves the termination and fires automations that reset passwords

@@ -147,6 +147,13 @@ owner proposal, which the owner asked for on 2026-12-01.
    changes nothing; anything done once per event (sending, creating tasks, calling an automation, starting a
    subtemplate) is a binding. That keeps the two roles apart and repeated side effects out of the builder. A task
    field a person changes by hand stops being set by the body, and shows that it has (as item 16 does for dates).
+   **(Claude)** Restated 2026-12-11 for later decisions: "a binding" here is an automation bound to its event (item
+   7). The body's run count is now unpredictable: it runs on any of its wakes, unrelated ones included, and cooldowns
+   and collapsing (items 21 and 32) merge several events into one run, so a send in the body would fire on the wrong
+   events and an unknowable number of times. Item 32's loops ending on their own also relies on set-only bodies. For
+   a field changed by hand, the options: (1) the body always wins, and derived fields are read-only, changed only
+   through their attribute; (2) a hand change holds until the attribute it's derived from next changes; (3) a hand
+   change detaches the field for good, marked as such, with a way to make it follow again. Proposed: (3).
    **(Claude)**
 7. The binding register: static entries, each binding an automation to an event; a bound automation runs on its event
    without the body. The constructor can add entries; decorators on template methods add them as syntactic sugar. A
@@ -229,7 +236,10 @@ owner proposal, which the owner asked for on 2026-12-01.
     creation schedule. That's simpler and uses mechanisms already planned. **(owner, 2026-12-11)** This withdraws
     Claude's "make this repeat" and repeats source. R3.2 makes repeating optional per task, and R4.5 item 6 leans
     towards builders being administrators only, so repeating tasks would be too; to settle with permissions.
-    **(Claude)**
+    **(Claude)** The plain builder is likely for managers and up; advanced templates are strictly administrators
+    only. Managers might instead be limited to the library's templates, which would then need to define their own
+    editors (the scheduled task's asking only for the schedule); not hard to add later, so deferred to after the
+    first release. **(owner, 2026-12-11)** So repeating tasks are made by managers and up. **(Claude)**
 15. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude; owner: already
     assumed, 2026-12-11)**
 16. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)**
@@ -255,7 +265,10 @@ owner proposal, which the owner asked for on 2026-12-01.
     the builder wires it to the parts of the run that want reminders. **(owner, 2026-12-11)** A closure holding
     values freezes them, and a task's assignees change (R2.12: team members come and go), so the configuration also
     accepts attributes, which the closure reads when it runs, in the run's context (item 11):
-    `remind(to=task.assignees)` reminds whoever is assigned at that moment. **(Claude)**
+    `remind(to=task.assignees)` reminds whoever is assigned at that moment. **(Claude)** The automation accepts many
+    shapes for the users, an attribute of the template's data source among them, which the closure queries when it
+    runs rather than when it's defined; whether it's static or dynamic, and how, is the author's choice. **(owner,
+    2026-12-11)**
 
 ### Execution
 
