@@ -196,9 +196,14 @@ owner proposal, which the owner asked for on 2026-12-01.
        In-memory queues lose unread items on every deploy and crash, and items arrive in several processes (forms and
        buttons in the web server, the inbox in the worker, templates in child processes) that share Postgres, not
        memory. Each subscriber still gets every item, nothing is copied, and Postgres does the locking.
+       Since then (2026-12-11): a pop committing with the wake's changes (amendment 5, approved) is only possible
+       when the queue and the run's changes share one database transaction, and the owner expects most sources to go
+       through the database. Rows are shared by design, so the memory-saving queue object isn't needed.
     2. Never drop items: a subscriber falls far behind only when it's broken, and the items are then needed to replay
        once it's fixed. Past a limit an administrator is alerted; items are trimmed once every subscriber has read
-       them.
+       them. Since then (2026-12-11): queues create runs, so a dropped item is a lost ticket, an email nobody sees;
+       and a cooldown legitimately backs a queue up (item 21: 100 items take about 8 hours at 5 minutes). Trimming
+       loses nothing, since the run created from an item keeps it (amendment 4).
     3. A constructor can decline an item (item 5). **(owner, 2026-12-02)** Only templates subscribe to queues, never
        compounds. **(Claude; owner approved, 2026-12-04)** A source declares each queue statically with a fixed
        filter, so it provides its queues pre-filtered and templates don't filter; a new filter is a new queue. A single
@@ -453,7 +458,7 @@ owner proposal, which the owner asked for on 2026-12-01.
     trace, so it's never taken for the run's own change even mid-wake; it joins the follow-up wake. "Was this a hand
     change?" alone can't decide suppression: a parent's or a source's change landing while a run is mid-wake isn't a
     hand change either, and must still wake it. So suppression asks "did this run make it?", from the trace, and
-    detaching (item 6) asks "was it a hand change?", from the person. **(Claude)**
+    detaching (item 6) asks "was it a hand change?", from the person. **(Claude; owner approved, 2026-12-11)**
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
