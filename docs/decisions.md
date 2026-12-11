@@ -134,7 +134,8 @@ owner proposal, which the owner asked for on 2026-12-01.
    runs is no problem; what the constructor creates is a matter of programming discipline, which the builder always
    follows; what the scaffolding creates after it needs its checks specially handled. **(owner, 2026-12-07)** This
    withdraws Claude's checking each thing as it's made as a decision. Declining is an explicit return value, and
-   `None` is an error, since it's what a forgotten `return self` gives. **(Claude)** Saving the run, its claims and
+   `None` is an error, since it's what a forgotten `return self` gives. **(Claude; owner approved, confirmed
+   2026-12-11)** Saving the run, its claims and
    its item in one transaction is implementation (`transaction.atomic`), not a decision. **(Claude, 2026-12-07)**
    Declining returns a sentinel, probably carrying a reason: `Decline("not a termination")`. **(owner leaning,
    2026-12-04)** The reason is logged with the item, so an administrator can see why it created nothing; it's one log
@@ -198,7 +199,8 @@ owner proposal, which the owner asked for on 2026-12-01.
     5. A pop commits with the wake's changes, so a crash mid-wake puts the item back. An item that fails three times
        in a row is set aside and an administrator alerted with it and the error; the queue carries on behind it.
        **(owner approved, 2026-12-02)**
-11. An automation run for a run can read its values and change its tasks. **(Claude)**
+11. An automation has the same context as the template that ran it, and reads and writes that template instance's
+    attributes. **(owner, 2026-12-11)** This replaces Claude's reading its values and changing its tasks.
 
 ### Templates
 
@@ -208,16 +210,25 @@ owner proposal, which the owner asked for on 2026-12-01.
     documentation. **(owner leaning, 2026-12-01)** It works like a Django model field: on the class it names the
     attribute, on a run it's the value. **(Claude)** Each record is its own source object, so `store.opening_date`
     names the store and compound identity needs nothing more. **(owner, confirming Claude's reading, 2026-12-02)**
-14. A one-off task runs a built-in single-task template, so timing has one home. **(Claude)**
-15. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude)**
+    All of it approved. **(owner, confirmed 2026-12-11)**
+14. A one-off task runs a built-in single-task template, so timing has one home. **(Claude)** The owner asked what
+    makes a task one-off and where the choice is made (2026-12-11). A one-off task is one a person makes with "New
+    task" rather than "New from template" (an inbox's tasks come from the template watching it); nobody picks the
+    built-in template, it's what "New task" means. It exists because templates are always what fires (item 4), and a
+    hand-made task's reminders fire too. If reminders are task settings the engine schedules (item 20), a hand-made
+    task needs no template and this is withdrawn, so it's decided with item 20. **(Claude)**
+15. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude; owner: already
+    assumed, 2026-12-11)**
 16. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)**
 17. Subtasks counted from a date not yet set (the install date) have no due date until it's set; the step that sets it
-    is counted from a known date, so it can't slip. **(Claude)**
+    is counted from a known date, so it can't slip. **(Claude; owner approved, 2026-12-11)**
 18. Runs keep the template version they started with. An administrator can move a run to the latest version, so a fix
     can reach a months-long store opening; the move is refused when that version drops or retypes an attribute the
     run uses. **(Claude)**
-19. Values are passed to automations explicitly (`notify(run.store.manager, ...)`); the editor may suggest an
-    attribute with a matching name, but writes the choice into the file. **(Claude)**
+19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
+    automation needing a value from outside it queries an attribute; one needing a value from another context running
+    in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
+    This withdraws Claude's explicit value passing.
 20. Reminders (R3.1, R3.3 to R3.5) are task settings, like a due date: who, when (R3.7's three timings), daily nagging
     and escalation, with defaults per template. The engine schedules them; bindings never send reminders.
     **(Claude)**
@@ -303,29 +314,53 @@ owner proposal, which the owner asked for on 2026-12-01.
     every compound holding it. **(owner, 2026-12-07)** Generalized: every compound is rewritten as an `|` of `&`
     groups (`(a | b) & c` is `(a & c) | (b & c)`), each group its own compound, so an `|` at the top is just several
     wake declarations; one change that makes several groups true wakes the run once. **(Claude; owner approved,
-    2026-12-09)** A group that's only a schedule needs no evaluation, since the scheduler fires it directly.
-    **(Claude)**
+    2026-12-09)** Build note, no tradeoff: a branch that's only a schedule needs no evaluation, since the scheduler
+    fires it directly. **(Claude)** The owner asked why comparisons can't overload `==` (`__eq__`), which then needs
+    `__hash__` for compounds to be mapping keys (item 21) (2026-12-11). They can, as SQLAlchemy's columns do, so this
+    replaces Claude's prebuilt comparisons: `(store.status == "open") & (store.region == "east")`. Each comparison
+    needs its parentheses, since `&` binds tighter than `==`; without them Python reads a chained comparison, which
+    calls `bool()` on the middle result. So a compound's `bool()` raises, and a missing parenthesis, or `and`, fails
+    at declaration rather than silently picking one side. A dict compares keys with `==` when their hashes match, and
+    our `==` returns a compound, so the one exception is the result of `==` and `!=`, whose `bool()` answers whether
+    both sides are the same declaration (item 23's identity), as SQLAlchemy's does; `__hash__` hashes that identity.
+    On a run an attribute is its value (item 13), so `==` in a body is ordinary. **(Claude)**
 28. In the builder, schedules are only `scheduler.cron(...)` and `scheduler.at(...)`; declaring a raw tick (minute,
-    day) is for advanced templates. **(Claude; reworded 2026-12-11 for item 26)**
+    day) is for advanced templates. **(Claude; reworded for item 26 and owner approved, 2026-12-11)**
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Every read
     is fresh from the source, declared or not; caching is the source's business (decision 21). This withdraws
     Claude's stored copy of declared values, which gave declarations a second purpose besides waking (item 21).
     **(Claude, 2026-12-11)**
 30. Moving a due date, through its attribute or by hand, is an attribute change, so an event anything can bind to;
-    reminders follow their date by themselves. **(owner raised, 2026-12-01; Claude)**
+    reminders follow their date by themselves. **(owner raised, 2026-12-01; Claude; owner approved, 2026-12-11)**
 31. Every source lists the attributes it offers; returns a value when read, computing it then if it wants; accepts a
     run's claim and reports each change, however it learns of it (webhook, polling, timer); drops the claim when the
-    run finishes. **(Claude)**
-32. One wake at a time per run, in order. **(Claude)** Wake recursion is tracked, so a wake that recalculates
-    attributes that are themselves declared wakes can't loop forever. **(owner, 2026-12-09)** Most such chains end on
-    their own: setting a value to what it already is isn't a change (item 1), so a builder body, which only sets
-    things (item 6), wakes once more and changes nothing. **(Claude)** The tracking is a wake trace, like a call stack
-    but for wakes, kept in a `contextvars` context. It works everywhere without wrapping attributes to learn where a
-    change came from, and gives precise control over both wake depth and rapid wakes. **(owner, 2026-12-09)** This
-    withdraws Claude's option of a run's own changes never waking its body. A change made outside any wake (a
-    person, a source, a scheduled moment) starts an empty trace; a change made during a wake passes on the current
-    trace to whatever it wakes, in this run or another. A wake past the depth limit isn't delivered: the change
-    itself still saves, and an administrator is alerted with the trace. **(Claude)** Claude's notes:
+    run finishes. **(Claude; owner approved, 2026-12-11)** Still to review: whether sources can be guaranteed thread
+    safe and shared across processes; most will likely go through the database, which solves most of that. **(owner,
+    2026-12-11)** One case for that review: a schedule is registered at declaration in every process that loads its
+    template (item 26), but must fire once, so the clock runs in one process (the worker, decision 15) and the others
+    only subscribe. **(Claude)**
+32. One wake at a time per run, in order. **(Claude)** No, or at least a static flag saying whether a template
+    tolerates parallel wakes, on by default so simultaneous edits in the web editor don't feel weird. A template's
+    private data source keeps its attributes thread safe, and possibly synced across processes, depending on how
+    execution is spread over processes (each run might live in one process, so its wakes always happen in the one
+    that created it); to be discussed in detail. **(owner, 2026-12-11)** Challenge: thread-safe attributes stop two
+    wakes corrupting one value, but not a stale result. The install date is set to the 5th and wake A starts; it's
+    corrected to the 6th and wake B starts, finishes first and sets due dates from the 6th; A then finishes and
+    overwrites them from the 5th, and nothing wakes to fix it. Proposed: one wake at a time per run, with wakes that
+    arrive meanwhile collapsing into one follow-up wake, as cooldowns do; an event carries no value (item 2), so the
+    last wake reads the final values. A save is the attribute change and happens at once; only the recalculation
+    waits, behind at most one wake. Different runs still wake in parallel. The flag can stay for advanced templates
+    whose wakes don't conflict, off by default. **(Claude, challenge)** Wake recursion is tracked, so a wake that
+    recalculates attributes that are themselves declared wakes can't loop forever. **(owner, 2026-12-09)** Most such
+    chains end on their own: setting a value to what it already is isn't a change (item 1), so a builder body, which
+    only sets things (item 6), wakes once more and changes nothing. **(Claude)** The tracking is a wake trace, like a
+    call stack but for wakes, kept in a `contextvars` context. It works everywhere without wrapping attributes to
+    learn where a change came from, and gives precise control over both wake depth and rapid wakes. **(owner,
+    2026-12-09)** This withdraws Claude's option of a run's own changes never waking its body. A change made outside
+    any wake (a person, a source, a scheduled moment) starts an empty trace; a change made during a wake passes on the
+    current trace to whatever it wakes, in this run or another. **(Claude)** A wake past the depth limit isn't
+    delivered: the change itself still saves, and an administrator is alerted with the trace. **(Claude; owner
+    approved, 2026-12-11)** Claude's notes:
     1. A context doesn't cross processes, and a wake usually runs in another one, so each pending wake stores its
        trace and the scaffolding restores it into the context when the wake runs.
     2. A change must be reported (item 31) in the process that made it, where the trace is; a source that learns of
@@ -336,15 +371,18 @@ owner proposal, which the owner asked for on 2026-12-01.
        changes it again) starts a fresh trace each time; only a rapid-wake limit counted per run, whatever the trace,
        can see it. So both limits are kept: depth from the trace, rapid wakes per run. **(owner approved,
        2026-12-10)**
+    5. With the challenge above, a wake arriving while one runs joins the follow-up wake, which, like a delayed wake,
+       carries the deepest trace it collapsed.
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
     raised that built-in systems like the scheduler implement the protocol without living in `datasources/`. Amends
-    decisions 18 and 21. **(Claude)**
+    decisions 18 and 21. **(Claude; owner approved, 2026-12-11)**
 34. Prebuilt compounds are Python, with their evaluation time logged; one moves to Rust only if that log shows it
     matters. The owner asked whether they should be Rust: the boundary costs well under a microsecond a call, but the
     work is microseconds too, and a compiled extension adds a Rust toolchain and per-platform wheels to every build.
-    **(Claude)**
+    **(Claude)** Their evaluation time is measured during development, and the move to Rust decided then and there.
+    **(owner, 2026-12-11)** This replaces the production log.
 35. Sources can appear or disappear after a template is defined, and templates need catchalls over every record of a
     kind (all stores). **(owner, 2026-12-02: needs planning)** Proposal: a kind of record is itself a source, offering
     queue attributes for records added, removed and changed, each item naming the record; a catchall declares one
@@ -357,13 +395,16 @@ owner proposal, which the owner asked for on 2026-12-01.
     an event fired when the relevant part of it is completed. **(owner, 2026-12-02, agreeing with Claude's task)** A
     refusal cancels the ticket. **(Claude)**
 37. Outgoing automations (password resets) are advanced Python, one per outside system, written by Claude (R4.3);
-    credentials live in administrator-only settings, never in files. **(Claude)**
-38. First-release data sources: the Zoho inbox, people, teams, stores, and each template's own two. NinjaOne,
-    shipments, and the termination form if it stays outside this system, come later. **(Claude)**
+    credentials live in administrator-only settings, never in files. **(Claude; owner approved, 2026-12-11)**
+38. First-release data sources: the Zoho inbox, people, teams, stores, each template's own two, and potentially
+    shipments. Later, in no set order: Jotform (where termination workflows start), NinjaOne, and shipments if not
+    first. Whether a shared Zoho inbox can be read at all needs research. **(owner, 2026-12-11)** This replaces
+    Claude's list.
 
 ### Open questions
 
-39. Is the termination form outside this system today, and who fills it in?
+39. Is the termination form outside this system today, and who fills it in? Partly answered: it's a Jotform form,
+    where termination workflows start (item 38). **(owner, 2026-12-11)** Who fills it in is still open.
 40. Which accounts does approving a termination reset (the manager's own, the store's shared logins), in which
     systems?
 41. Can a termination be refused?
