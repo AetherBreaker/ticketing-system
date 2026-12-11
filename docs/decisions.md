@@ -158,8 +158,9 @@ owner proposal, which the owner asked for on 2026-12-01.
    fall into both buckets. **(owner, 2026-12-11)** This withdraws Claude's rule. For the builder, which bucket a
    template falls in is the builder's choice, not the user's, decided at build time like item 9. A body that acts
    and also changes an attribute it wakes on runs once more and acts twice, so a simple template keeps the two
-   apart. **(Claude)** Self-waking is blocked instead (item 32). **(owner, 2026-12-11)** The owner asked what body-set fields are, and how they differ from attributes on the
-   template's own data source (2026-12-11). They don't: a run's tasks hold its live state (item 4), so a task's due
+   apart. **(Claude)** Self-waking is blocked instead (item 32). **(owner, 2026-12-11)** The owner asked what
+   body-set fields are, and how they differ from attributes on the template's own data source (2026-12-11). They
+   don't: a run's tasks hold its live state (item 4), so a task's due
    date is an attribute of the template's data source. What was meant is a derived attribute, one the template keeps
    computed from another (a subtask due three days after the install date, item 12). Options for a derived attribute
    a person changes by hand: (1) the template always wins, and a hand change is overwritten when the attribute is
