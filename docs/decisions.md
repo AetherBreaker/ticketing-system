@@ -326,8 +326,9 @@ owner proposal, which the owner asked for on 2026-12-01.
     groups (`(a | b) & c` is `(a & c) | (b & c)`), each group its own compound, so an `|` at the top is just several
     wake declarations; one change that makes several groups true wakes the run once. **(Claude; owner approved,
     2026-12-09)** Build note, no tradeoff: a branch that's only a schedule needs no evaluation, since the scheduler
-    fires it directly. **(Claude; owner agreed, 2026-12-11)** The owner asked why comparisons can't overload `==` (`__eq__`), which then needs
-    `__hash__` for compounds to be mapping keys (item 21) (2026-12-11). They can, as SQLAlchemy's columns do, so this
+    fires it directly. **(Claude; owner agreed, 2026-12-11)** The owner asked why comparisons can't overload `==`
+    (`__eq__`), which then needs `__hash__` for compounds to be mapping keys (item 21) (2026-12-11). They can, as
+    SQLAlchemy's columns do, so this
     replaces Claude's prebuilt comparisons: `(store.status == "open") & (store.region == "east")`. Each comparison
     needs its parentheses, since `&` binds tighter than `==`; without them Python reads a chained comparison, which
     calls `bool()` on the middle result. So a compound's `bool()` raises, and a missing parenthesis, or `and`, fails
