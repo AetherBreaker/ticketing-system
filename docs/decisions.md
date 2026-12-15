@@ -638,4 +638,13 @@ owner proposal, which the owner asked for on 2026-12-01.
 44. Tickets and tasks are never deleted, kept for the company's records since much is recorded in them; the system
     keeps them and keeps their space small once they go into long-term storage after closing (R11.4). **(owner,
     2026-12-15)** An administrator can still delete one for good, for emergencies, after confirming once or twice.
-    **(owner, 2026-12-15)** To discuss after item 35.
+    **(owner, 2026-12-15)** Rough guess at the high end (about 100 tickets and tasks a day): their text and history
+    under 1 GB a year, photos and attachments likely a few GB, and photos are already shrunk and re-encoded
+    (decision 17), compressing no further. Postgres compresses values over about 2 kB on its own (TOAST, lz4 by
+    default), but a run's history is many small rows it never compresses. Options: (1) closed tickets stay as they
+    are, growth is measured after release (R12), and a long-term form is chosen from the numbers; (2) on closing,
+    or a while after since tickets can reopen, a run's history rows pack into one compressed value, unpacked when
+    viewed: several times smaller, but history across closed tickets ("what did this person change last month")
+    is no longer a plain query; (3) closed tickets' photos and attachments move to cheaper outside storage, a
+    settings change plus a copy (decision 17), giving up the single backup. Proposed: (1), keeping history per
+    run so (2) can be added without redesign. **(Claude)**
