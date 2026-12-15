@@ -592,7 +592,21 @@ owner proposal, which the owner asked for on 2026-12-01.
     case: a creation that fills a record input field with every record of the kind, one run each. **(Claude)**
     Catchalls are left out: no use for them is foreseen soon, and they'd be complexity the first release doesn't
     need. **(owner, 2026-12-15)** This withdraws the refined proposal's points 1 to 3. Point 4 still applies to
-    generics: a store input field can point at a store deleted while the run is open. **(Claude)**
+    generics: a store input field can point at a store deleted while the run is open. **(Claude)** Templates don't
+    clean up after a removed record themselves: the scaffolding does, or templates get default behaviour they can
+    override. A ticket or task whose record is deleted is archived: it stops waking and is closed automatically.
+    Viewing it while archived recalculates its derived attributes first, so it doesn't look frozen in time, unless
+    they need data no longer available. **(owner, 2026-12-15)** Claude's notes:
+    1. "Relies on" means the records filled into the run's input fields (the store an opening is for), not people
+       assigned its tasks; otherwise someone leaving closes all their open work, which needs reassigning instead.
+    2. A run removing its own record (a termination marking the person gone, then collecting equipment) isn't
+       archived by its own change, as with self-waking (item 32).
+    3. Our own records (stores, people, teams) are kept and marked gone (point 4 above), since kept tickets name
+       them; "data no longer available" is an outside source's record (a deleted email, a retired device).
+    4. Calls: recalculated values are for display, not saved, so an archived run's history stays as it closed; a
+       value whose data is gone shows its last saved value, marked as such.
+
+    **(Claude)**
 
 ### Examples (R4.5 item 7)
 
@@ -616,3 +630,6 @@ owner proposal, which the owner asked for on 2026-12-01.
 42. In the store opening, which pieces' completion should start something, and what?
 43. Not yet discussed: the editor's Python file format and its `ast`-checkable structure; which imports advanced
     automations get.
+44. Tickets and tasks are never deleted, kept for the company's records since much is recorded in them; the system
+    keeps them and keeps their space small once they go into long-term storage after closing (R11.4). **(owner,
+    2026-12-15)** To discuss after item 35.
