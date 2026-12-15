@@ -584,7 +584,12 @@ owner proposal, which the owner asked for on 2026-12-01.
     expected arrival, R2.15); each record's state, from later sources (a device offline); a record appearing or
     disappearing, likely the rarest, since a store opening, a hire and a termination start before the record exists
     or is removed. The first three are "for every store, for as long as it exists", stores existing at publish
-    included, which the "added" queue above misses. **(Claude)**
+    included, which the "added" queue above misses. **(Claude)** The dates and states cases are generics, not
+    catchalls: the template uses a specific record's attributes, the record unknown when it's written and filled in
+    at creation, as when someone opens a task from a template that asks for a store number. **(owner, 2026-12-15)**
+    Decision 21's input fields already are that: a store input field, filled by a person, prefilled, or taken from
+    the firing event. A record appearing is one too, the queue item naming the record. What's left is the schedule
+    case: a creation that fills a record input field with every record of the kind, one run each. **(Claude)**
 
 ### Examples (R4.5 item 7)
 
