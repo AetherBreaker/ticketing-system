@@ -343,14 +343,19 @@ owner proposal, which the owner asked for on 2026-12-01.
        and written normally. A trigger on those tables appends each change to the log, so every write path is
        recorded, the admin panel and psql included, and the trigger only appends, far simpler than mapping the log
        back onto columns. A trigger can't see the Python context, so the application passes each transaction's
-       origin (item 32) in a transaction-local setting the trigger reads; a psql edit is recorded with no origin,
-       which counts as a hand change and so detaches a derived attribute (item 32). django-pghistory does this
+       origin (item 32) in a transaction-local setting the trigger reads; a psql edit is recorded with no origin.
+       django-pghistory does this
        (triggers, with `pghistory.context` attaching metadata and middleware the user); its release (3.9.2) declares
        Django up to 6.0 with no upper pin, so 6.1 installs but is untested. Costs: hand edits go to the tables, and
        editing the log by hand no longer changes current values, the log being history; the tables persist the live
        state and the log serves migrations, with replayed entries keeping their original origin and time; and a
        trigger bug corrupts history rather than what people see, caught at a migration's preview. R4.2's audit logs
-       come from the same history. Proposed: tables first, the log captured by trigger. **(Claude)**
+       come from the same history. Proposed: tables first, the log captured by trigger. **(Claude; owner approved,
+       2026-12-15)** Proposed: a change with no origin counts as a hand change, so it detaches a derived attribute
+       (item 6). Origins serve suppression and detaching (item 32), the migration's skipping of constructor writes
+       (amendment 1) and compaction (amendment 4). Only raw SQL lacks one, the admin panel going through the
+       application, and since wakes are dispatched by the process that made a change, a psql edit wakes nothing, so
+       detaching is the only use it affects. **(Claude)**
 19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
     automation needing a value from outside it queries an attribute; one needing a value from another context running
     in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
