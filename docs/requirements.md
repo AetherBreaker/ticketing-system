@@ -206,9 +206,11 @@ All by email at minimum. **(owner, 2026-11-20)**
    3. being assigned a task grants no right to edit it beyond reporting progress; any other edit right comes from
       the account's role.
 4. **R11.4** Deleting a task **(owner, 2026-11-23)**:
-   1. Deleting archives the task. An administrator can restore an archived task. Tickets and tasks are never
-      deleted for good: they're kept for the company's records, and once closed they go into long-term storage
-      that keeps their space small. **(owner, 2026-12-15, replacing deletion for good)**
+   1. Deleting archives the task by default. An administrator can restore an archived task or delete it for good,
+      and can also delete a task for good straight away. Otherwise tickets and tasks are never deleted: they're kept
+      for the company's records, and once closed they go into long-term storage that keeps their space small.
+      Deleting for good is for emergencies (something bugged or broken) and asks the administrator to confirm once
+      or twice first. **(owner, 2026-12-15)**
    2. Only the task's creator or an administrator can delete it.
    3. The creator can delete it only while no progress has been posted on it and while still within a grace period
       after creating it. Progress is anything someone other than the creator posts on the task: a ticked step or

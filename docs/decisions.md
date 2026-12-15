@@ -606,7 +606,12 @@ owner proposal, which the owner asked for on 2026-12-01.
     4. Calls: recalculated values are for display, not saved, so an archived run's history stays as it closed; a
        value whose data is gone shows its last saved value, marked as such.
 
-    **(Claude)**
+    **(Claude)** 1 approved. **(owner, 2026-12-15)** Records are never removed in practice: an employee is marked
+    inactive, a store closed, and a record is deleted only when legally required, so this handling concerns true
+    deletion alone. A template reacting to inactive or closed does so itself, custom to it. A run never removes its
+    record in a way that should archive it. **(owner, 2026-12-15)** This withdraws note 2, and point 4 of the refined
+    proposal and note 3 with it: there's no system-wide "gone"; inactive and closed are each kind's own attributes,
+    and "data no longer available" covers a legally deleted record of ours as well as an outside one. **(Claude)**
 
 ### Examples (R4.5 item 7)
 
@@ -632,4 +637,5 @@ owner proposal, which the owner asked for on 2026-12-01.
     automations get.
 44. Tickets and tasks are never deleted, kept for the company's records since much is recorded in them; the system
     keeps them and keeps their space small once they go into long-term storage after closing (R11.4). **(owner,
-    2026-12-15)** To discuss after item 35.
+    2026-12-15)** An administrator can still delete one for good, for emergencies, after confirming once or twice.
+    **(owner, 2026-12-15)** To discuss after item 35.
