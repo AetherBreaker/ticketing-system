@@ -579,7 +579,12 @@ owner proposal, which the owner asked for on 2026-12-01.
     4. Deleting a record marks it gone, as deleting a task archives it (R11.4), whether or not runs claim it: nothing
        to check, and history never points at nothing. "Gone" is an ordinary attribute a claiming run can bind to
        (item 30); gone records leave the list and the pickers.
-    **(Claude)**
+    **(Claude)** On hold: first, what catchalls would be used for. **(owner, 2026-12-15)** Claude's candidates: every
+    record on a schedule (weekly store lists, R3.2); each record's own dates (a store's permit renewals, a shipment's
+    expected arrival, R2.15); each record's state, from later sources (a device offline); a record appearing or
+    disappearing, likely the rarest, since a store opening, a hire and a termination start before the record exists
+    or is removed. The first three are "for every store, for as long as it exists", stores existing at publish
+    included, which the "added" queue above misses. **(Claude)**
 
 ### Examples (R4.5 item 7)
 
