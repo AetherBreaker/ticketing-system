@@ -565,7 +565,21 @@ owner proposal, which the owner asked for on 2026-12-01.
     kind (all stores). **(owner, 2026-12-02: needs planning)** Proposal: a kind of record is itself a source, offering
     queue attributes for records added, removed and changed, each item naming the record; a catchall declares one
     ("a store was added" in a creation table starts its onboarding). A record removed while runs claim it is marked
-    gone rather than deleted, so those runs get an event instead of a broken reference. **(Claude)**
+    gone rather than deleted, so those runs get an event instead of a broken reference. **(Claude)** Refined, queues
+    having since become creation-only (item 10.4) and statically filtered (item 10.3):
+    1. One run per record, started as the record appears: the kind's "added" queue in a creation table (a store
+       opening, R2.7), "removed" likewise. The item names the record, which the new run keeps as its own attribute
+       and reads the record through.
+    2. One run over every record existing when it fires: the kind offers its current records as a list attribute,
+       read fresh, so a scheduled run (the weekly store lists, R3.2) reads it at creation and binds a subtemplate per
+       record. A run that wants records added while it's open declares the list and wakes on it.
+    3. No "changed" queue: an open run already wakes on the attributes it claims of its record (item 21), and a
+       creation off one specific change (a store's manager replaced) is a filtered queue the source declares (item
+       10.3) when one is needed.
+    4. Deleting a record marks it gone, as deleting a task archives it (R11.4), whether or not runs claim it: nothing
+       to check, and history never points at nothing. "Gone" is an ordinary attribute a claiming run can bind to
+       (item 30); gone records leave the list and the pickers.
+    **(Claude)**
 
 ### Examples (R4.5 item 7)
 
