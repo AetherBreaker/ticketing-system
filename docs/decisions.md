@@ -320,9 +320,9 @@ owner proposal, which the owner asked for on 2026-12-01.
        constructor gets the run's original creation time as "now". **(Claude; owner approved, 2026-12-11)**
     4. Compaction: a change is replaced only by a later change to the same attribute from the same origin with no
        wake between them, since those were merged into one wake anyway (items 21 and 32); a migration then sees
-       the same outside history the run did. **(owner approved for now, 2026-12-11)** Compaction also applies when no
-       other attribute changed between the two changes, so a wake that fired but changed nothing can't block it.
-       **(owner, 2026-12-15)**
+       the same outside history the run did. **(owner approved for now, 2026-12-11)** Correction: not only then;
+       compaction also applies when no other attribute changed between the two changes, so a wake that fired but
+       changed nothing can't block it. **(owner, 2026-12-15)**
     5. The interface lists tasks across runs ("mine, due this week"), which a log can't answer quickly, so current
        values also live in ordinary tables, written in the same transaction as the log; the log is the record and
        the source of replays. **(Claude)** Can the current values be pulled from the log itself, so a hand edit to a
@@ -356,13 +356,9 @@ owner proposal, which the owner asked for on 2026-12-01.
        2026-12-15)** Only raw SQL lacks an origin, the admin panel going through the application. A hand SQL edit
        to a derived attribute doesn't detach it and is ephemeral, overwritten at the next recompute: SQL edits fix
        something broken, and the fix for a derived value belongs in the attribute it's derived from. **(owner,
-       2026-12-15)** But a SQL fix to that plain attribute wakes nothing, wakes being dispatched by the process that
-       made a change, so values derived from it stay stale until the run next wakes. Options: (1) fixes meant to have
-       consequences go through the admin panel, which wakes normally; (2) a command wakes chosen runs after a SQL fix;
-       (3) wakes are dispatched from the log for changes to our own tables: the worker learns of new entries at once
-       (Postgres `LISTEN`/`NOTIFY`) and wakes the bound runs, taking the trace from each entry's origin, so every
-       write wakes the same way, SQL included. The trigger storing the origin answers item 32's note 2 (a change
-       learned of from the database losing its trace). Proposed: (3). **(Claude)**
+       2026-12-15)** SQL edits aren't accounted for at all: they're a developer tool for surgically fixing errors,
+       exact and without immediate side effects, so they wake nothing and ripple nowhere, to plain attributes too.
+       **(owner, 2026-12-15)**
 19. Automations run the way a template does and take no parameters, besides built-in ones every automation gets. An
     automation needing a value from outside it queries an attribute; one needing a value from another context running
     in parallel has its author handle the synchronization, passing it through attributes. **(owner, 2026-12-11)**
