@@ -590,6 +590,9 @@ owner proposal, which the owner asked for on 2026-12-01.
     Decision 21's input fields already are that: a store input field, filled by a person, prefilled, or taken from
     the firing event. A record appearing is one too, the queue item naming the record. What's left is the schedule
     case: a creation that fills a record input field with every record of the kind, one run each. **(Claude)**
+    Catchalls are left out: no use for them is foreseen soon, and they'd be complexity the first release doesn't
+    need. **(owner, 2026-12-15)** This withdraws the refined proposal's points 1 to 3. Point 4 still applies to
+    generics: a store input field can point at a store deleted while the run is open. **(Claude)**
 
 ### Examples (R4.5 item 7)
 
