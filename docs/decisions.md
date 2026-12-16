@@ -654,8 +654,9 @@ owner proposal, which the owner asked for on 2026-12-01.
        21). Code in the repository isn't limited. Adding a module is a code change.
 
     **(Claude)** 1 amended: bound automations can also be registered in an attribute on the class, mostly for an
-    automation defined outside it; the rest, 2 and 3 included, is fine. The generated file is meant to be read, often as the foundation
-    of a later advanced automation, so it's written to be human readable, type hints and all. **(owner, 2026-12-16)**
+    automation defined outside it; the rest, 2 and 3 included, is fine. The generated file is meant to be read,
+    often as the foundation of a later advanced automation, so it's written to be human readable, type hints and
+    all. **(owner, 2026-12-16)**
     Binding an automation works almost the same way as binding wakes: the core is a registry on the class itself,
     and a decorator only adds the decorated method to that registry, as syntactic sugar (item 7). **(owner,
     2026-12-16)** Calls: the editor writes the decorator for a method it generates in the class, since it reads
