@@ -551,6 +551,23 @@ owner proposal, which the owner asked for on 2026-12-01.
     change?" alone can't decide suppression: a parent's or a source's change landing while a run is mid-wake isn't a
     hand change either, and must still wake it. So suppression asks "did this run make it?", from the trace, and
     detaching (item 6) asks "was it a hand change?", from the person. **(Claude; owner approved, 2026-12-11)**
+
+    How runs are spread over processes, proposed, building on decision 15 (one worker; each automation run its own
+    short-lived child process with a time limit, two at once to start):
+    1. No run lives in a process. Every wake and every creation is dispatched by the worker into its own child
+       process, which loads the run from the database, works in one transaction and exits. A run living in one
+       process (owner, above) would mean an idle process per open run, or pinning runs to processes, for nothing the
+       database doesn't already give.
+    2. One wake at a time per run is the dispatcher's job: it doesn't start a run's wake while one is in flight,
+       arrivals joining the follow-up wake, with a lock on the run's row as a backstop.
+    3. Template code (constructors, bodies, automations) runs only in the worker, never in the web process, which
+       saves changes and queues their wakes. A creation started by hand waits for the worker's result and goes ahead
+       of queued background work, so the person isn't stuck behind it. The web server then never runs imported code.
+    4. This answers item 31's thread-safety review: a wake has a process to itself, so nothing is shared between
+       threads, and sources keep nothing in memory that another process needs; whatever is shared lives in the
+       database.
+
+    **(Claude)**
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
