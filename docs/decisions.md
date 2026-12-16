@@ -656,9 +656,11 @@ owner proposal, which the owner asked for on 2026-12-01.
     **(Claude)** 1 amended: bound automations can also be registered in an attribute on the class, mostly for an
     automation defined outside it; the rest is fine. The generated file is meant to be read, often as the foundation
     of a later advanced automation, so it's written to be human readable, type hints and all. **(owner, 2026-12-16)**
-    So each form has its own case: a decorator for an automation defined in the class, the attribute for one defined
-    outside it (a reminder, item 20), and the editor writes whichever fits. Call: the generated file goes through the
-    project's formatter, so it reads like hand-written code. **(Claude)**
+    Binding an automation works almost the same way as binding wakes: the core is a registry on the class itself,
+    and a decorator only adds the decorated method to that registry, as syntactic sugar (item 7). **(owner,
+    2026-12-16)** Calls: the editor writes the decorator for a method it generates in the class, since it reads
+    better, and the registry entry for an automation defined outside (a reminder, item 20); the generated file goes
+    through the project's formatter, so it reads like hand-written code. **(Claude)**
 44. Tickets and tasks are never deleted, kept for the company's records since much is recorded in them; the system
     keeps them and keeps their space small once they go into long-term storage after closing (R11.4). **(owner,
     2026-12-15)** An administrator can still delete one for good, for emergencies, after confirming once or twice.
