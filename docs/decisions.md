@@ -647,4 +647,4 @@ owner proposal, which the owner asked for on 2026-12-01.
     viewed: several times smaller, but history across closed tickets ("what did this person change last month")
     is no longer a plain query; (3) closed tickets' photos and attachments move to cheaper outside storage, a
     settings change plus a copy (decision 17), giving up the single backup. Proposed: (1), keeping history per
-    run so (2) can be added without redesign. **(Claude)**
+    run so (2) can be added without redesign. **(Claude; owner approved, 2026-12-16)**

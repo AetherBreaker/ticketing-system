@@ -225,8 +225,10 @@ Usage specifics to settle once the system is running and pain points show. **(ow
    (per task, per project, company-wide defaults).
 2. Whether the mobile website is enough on phones.
 3. Whether replies to reminder emails should post onto the task.
-4. How much data loss is tolerable, and how long records are kept.
+4. How much data loss is tolerable. (Tickets and tasks are kept for good, R11.4.)
 5. How long the grace period for deleting a task lasts (R11.4).
 6. Which members of a team get reminders for a task assigned to the team. As assignees (R2.12) all of them would,
    which may prove noisy.
 7. The size cap for non-photo attachments (R2.8), and whether any file types should be refused.
+8. How fast storage grows, and whether closed tickets need a more compact long-term form (R11.4).
+   **(owner, 2026-12-16)**
