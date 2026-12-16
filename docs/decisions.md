@@ -635,7 +635,9 @@ owner proposal, which the owner asked for on 2026-12-01.
 
     39 to 41 are deferred, with item 36's refusal: the termination likely won't be automated in this system until
     much later. **(owner, 2026-12-16)**
-42. In the store opening, which pieces' completion should start something, and what?
+42. In the store opening, which pieces' completion should start something, and what? Deferred: any piece can start
+    something when completed, so which do is the store opening template's content, settled when it's built. **(Claude;
+    owner approved, 2026-12-16)**
 43. Not yet discussed: the editor's Python file format and its `ast`-checkable structure; which imports advanced
     automations get.
 44. Tickets and tasks are never deleted, kept for the company's records since much is recorded in them; the system
