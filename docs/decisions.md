@@ -567,7 +567,7 @@ owner proposal, which the owner asked for on 2026-12-01.
        threads, and sources keep nothing in memory that another process needs; whatever is shared lives in the
        database.
 
-    **(Claude)**
+    **(Claude; owner approved, 2026-12-16)**
 33. `datasources/` holds the protocol, the registry and standalone sources (the Zoho inbox; later NinjaOne, carriers,
     shipments). Any app can implement the protocol in its own `datasources.py`, found at start-up the way Django finds
     `admin.py`: the scheduler in `automations/`, people and teams in `accounts/`, task states in `tasks/`. The owner
