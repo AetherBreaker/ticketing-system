@@ -639,7 +639,21 @@ owner proposal, which the owner asked for on 2026-12-01.
     something when completed, so which do is the store opening template's content, settled when it's built. **(Claude;
     owner approved, 2026-12-16)**
 43. Not yet discussed: the editor's Python file format and its `ast`-checkable structure; which imports advanced
-    automations get.
+    automations get. Proposed:
+    1. The format is build-time detail following items 4 to 8: static parts as class attributes, constructor and
+       body as methods, bound automations as decorated methods. The editor writes one fixed shape and the `ast`
+       check accepts exactly that shape, so the two are written together.
+    2. The editor regenerates the file from what it shows on every save, so comments and formatting added by hand
+       don't survive an editor save; a file edited into a shape the editor can't show stays advanced (R4.5 item 5).
+    3. Imports in files imported through the interface are an allowlist, checked with `ast` on import, to keep code
+       going through the engine rather than for security (R4.5 item 4): the automation API (templates, sources, the
+       scheduler, compounds) and pure standard-library modules (`datetime`, `zoneinfo`, `re`, `json`, `math`,
+       `decimal`, `itertools`, `functools`, `collections`, `dataclasses`, `enum`, `typing`). Left out: Django's ORM
+       and the database, whose writes would skip origins and wakes; files, processes, sockets and `importlib`; and
+       HTTP clients, since outside systems are reached through integrations added by release (item 37, decision
+       21). Code in the repository isn't limited. Adding a module is a code change.
+
+    **(Claude)**
 44. Tickets and tasks are never deleted, kept for the company's records since much is recorded in them; the system
     keeps them and keeps their space small once they go into long-term storage after closing (R11.4). **(owner,
     2026-12-15)** An administrator can still delete one for good, for emergencies, after confirming once or twice.
