@@ -175,7 +175,28 @@ owner proposal, which the owner asked for on 2026-12-01.
    too: a binding ties an event to the body (a wake), the constructor (a creation), or an automation. **(owner,
    2026-12-10)** So the creation table (item 8) and the wake declarations (item 21) are a template's creation and
    wake bindings. A template's own creation bindings are static, since no run of it exists yet; a parent binding a
-   subtemplate is a creation binding added by a run. **(Claude; consequence, 2026-12-16)**
+   subtemplate is a creation binding added by a run. **(Claude; consequence, 2026-12-16)** Needs discussion to fit
+   everything else; the owner asked for the current shape (2026-12-16). Claude's:
+   1. A subtemplate is any published template whose runs another run starts, as its children. Subtasks are a run's
+      own tasks; a piece with its own logic, wakes, or use elsewhere (a POS build, used by the store opening and by a
+      replacement ticket) is a subtemplate instead.
+   2. A run starts a child through a creation binding it adds: on an event (all hardware delivered starts the
+      install scheduling), or at once from its constructor or body, a binding that fires immediately.
+   3. The child's input fields are filled from the parent's attributes, read through the parent as a data source
+      (each run has its own, decision 21), so they stay linked: the opening date moving reaches the child like any
+      source change.
+   4. The parent claims each child's state when binding it, so a child finishing is an event the parent can wake on
+      or bind to; item 32 already lets that wake through, the parent being earlier in the trace.
+   5. Each child keeps its own template version and migrates on its own (item 18). A replay never starts a second
+      child: a creation binding that already fired is reattached to the child it made, as a replay reuses the email
+      a run started from.
+   6. A child relies on its parent (item 35), so a parent archived because its record was truly deleted archives
+      its open children.
+   7. Open: whether a parent can close while children are open: (1) it waits until they finish; (2) closing it
+      cancels them; (3) they carry on alone. Proposed: (1), as default behaviour a template can override, like item
+      35's archiving.
+
+   **(Claude)**
 8. The creation table: the events that create a run of the template. **(owner, 2026-12-02)** It replaces Claude's list
    of what starts a template.
 9. Recurring work can be built two ways. The daily summary email: (a) a daily cron in a template's creation table, so
@@ -185,7 +206,7 @@ owner proposal, which the owner asked for on 2026-12-01.
    carries a tradeoff. **(owner, 2026-12-02)** One it carries: a run keeps its template version (item 18), so with
    (b) a fix to the summary waits for an administrator to move the run, while with (a) the next day's run has it.
    **(Claude)** Not a tradeoff, since one is clearly correct. **(owner, 2026-12-04)** Read as (a), so the builder
-   uses (a). **(Claude)**
+   uses (a). **(Claude; owner confirmed (a), 2026-12-16)**
 10. Queue attributes, for things that arrive as separate items (emails, form submissions): every template or compound
     that declares one gets its own queue, and each new item is added to every queue; a full queue drops its oldest
     item. A custom queue object can share one stored item across the queues and copy it on pop, to save memory.
@@ -479,7 +500,10 @@ owner proposal, which the owner asked for on 2026-12-01.
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Every read
     is fresh from the source, declared or not; caching is the source's business (decision 21). This withdraws
     Claude's stored copy of declared values, which gave declarations a second purpose besides waking (item 21).
-    **(Claude, 2026-12-11; consequence of declarations being the wakes)**
+    **(Claude, 2026-12-11; consequence of declarations being the wakes)** A source should cache a value that needed
+    computing for as long as it hasn't changed, and hot values in a cache shared across processes. **(owner,
+    2026-12-16)** How (Django's cache framework over the database, or a cache server) is a build-time choice.
+    **(Claude)**
 30. Moving a due date, through its attribute or by hand, is an attribute change, so an event anything can bind to;
     reminders follow their date by themselves. **(owner raised, 2026-12-01; Claude; owner approved, 2026-12-11)**
 31. Every source lists the attributes it offers; returns a value when read, computing it then if it wants; accepts a
@@ -646,7 +670,7 @@ owner proposal, which the owner asked for on 2026-12-01.
     accounts, what role the token needs, or whether IMAP reaches one; its shared-mailbox help pages are gone.
     Options: (1) try it against the company's Zoho once an API client exists, a short test; (2) if that fails, a
     rule forwards the shared address to a mailbox the system owns, read through the documented API or IMAP.
-    Proposed: (1), with (2) as the fallback. **(Claude)**
+    Proposed: (1), with (2) as the fallback. **(Claude; owner approved, 2026-12-16)**
 
 ### Open questions
 
