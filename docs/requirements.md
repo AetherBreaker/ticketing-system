@@ -125,7 +125,8 @@ All by email at minimum. **(owner, 2026-11-20)**
    7. Examples to build **(owner, 2026-11-30)**: a store opening's whole structure (R2.7), assigned across
       departments, with some pieces firing further automations when completed; a manager termination, whose filled-in
       form becomes a ticket with a button that approves the termination and fires automations that reset passwords
-      and the like; hardware shipments (R2.15); weekly lists for stores and office staff (R3.2).
+      and the like; hardware shipments (R2.15); weekly lists for stores and office staff (R3.2). The termination
+      likely won't be automated in this system until much later. **(owner, 2026-12-16)**
 
 ## 5. Simplicity
 

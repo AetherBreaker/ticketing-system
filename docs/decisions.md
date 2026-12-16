@@ -632,6 +632,9 @@ owner proposal, which the owner asked for on 2026-12-01.
 40. Which accounts does approving a termination reset (the manager's own, the store's shared logins), in which
     systems?
 41. Can a termination be refused?
+
+    39 to 41 are deferred, with item 36's refusal: the termination likely won't be automated in this system until
+    much later. **(owner, 2026-12-16)**
 42. In the store opening, which pieces' completion should start something, and what?
 43. Not yet discussed: the editor's Python file format and its `ast`-checkable structure; which imports advanced
     automations get.
