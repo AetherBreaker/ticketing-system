@@ -167,7 +167,7 @@ owner proposal, which the owner asked for on 2026-12-01.
    next recomputed; (2) a hand change holds until the attribute it's derived from next changes; (3) a hand change
    detaches it for good, marked as such, with a way to make it follow again. Proposed: (3). **(Claude; owner
    approved, 2026-12-11)** This covers item 16's dates. A change's origin (item 32) tells a hand change apart: it
-   names the person who made it through the interface. **(Claude)**
+   names the person who made it through the interface. **(Claude; settled by item 32, 2026-12-11)**
 7. The binding register: static entries, each binding an automation to an event; a bound automation runs on its event
    without the body. The constructor can add entries; decorators on template methods add them as syntactic sugar. A
    subtemplate can be bound the same way, its runs handled by the system. **(owner, 2026-12-02)** A binding's event
@@ -175,7 +175,7 @@ owner proposal, which the owner asked for on 2026-12-01.
    too: a binding ties an event to the body (a wake), the constructor (a creation), or an automation. **(owner,
    2026-12-10)** So the creation table (item 8) and the wake declarations (item 21) are a template's creation and
    wake bindings. A template's own creation bindings are static, since no run of it exists yet; a parent binding a
-   subtemplate is a creation binding added by a run. **(Claude)**
+   subtemplate is a creation binding added by a run. **(Claude; consequence, 2026-12-16)**
 8. The creation table: the events that create a run of the template. **(owner, 2026-12-02)** It replaces Claude's list
    of what starts a template.
 9. Recurring work can be built two ways. The daily summary email: (a) a daily cron in a template's creation table, so
@@ -267,7 +267,7 @@ owner proposal, which the owner asked for on 2026-12-01.
     **(Claude)** The plain builder is likely for managers and up; advanced templates are strictly administrators
     only. Managers might instead be limited to the library's templates, which would then need to define their own
     editors (the scheduled task's asking only for the schedule); not hard to add later, so deferred to after the
-    first release. **(owner, 2026-12-11)** So repeating tasks are made by managers and up. **(Claude)**
+    first release. **(owner, 2026-12-11)** So repeating tasks are made by managers and up. **(Claude; consequence)**
 15. Attributes hold any value, not only dates: the store, the manager being terminated. **(Claude; owner: already
     assumed, 2026-12-11)**
 16. A task date changed by hand stops following its attribute, and shows that it has. **(Claude)** Generalized to
@@ -479,7 +479,7 @@ owner proposal, which the owner asked for on 2026-12-01.
 29. A template can read an attribute without declaring it, and never wakes on it. **(owner, 2026-12-01)** Every read
     is fresh from the source, declared or not; caching is the source's business (decision 21). This withdraws
     Claude's stored copy of declared values, which gave declarations a second purpose besides waking (item 21).
-    **(Claude, 2026-12-11)**
+    **(Claude, 2026-12-11; consequence of declarations being the wakes)**
 30. Moving a due date, through its attribute or by hand, is an attribute change, so an event anything can bind to;
     reminders follow their date by themselves. **(owner raised, 2026-12-01; Claude; owner approved, 2026-12-11)**
 31. Every source lists the attributes it offers; returns a value when read, computing it then if it wants; accepts a
@@ -640,7 +640,13 @@ owner proposal, which the owner asked for on 2026-12-01.
 38. First-release data sources: the Zoho inbox, people, teams, stores, each template's own two, and potentially
     shipments. Later, in no set order: Jotform (where termination workflows start), NinjaOne, and shipments if not
     first. Whether a shared Zoho inbox can be read at all needs research. **(owner, 2026-12-11)** This replaces
-    Claude's list.
+    Claude's list. Research (2026-12-16): Zoho's documentation shows shared-mailbox emails readable through its
+    client SDK (`isSharedInbox`, with an `accId` for attachments), and its REST API lists a user's accounts
+    (`GET /api/accounts`) and each account's messages, but it doesn't say whether a shared mailbox is among those
+    accounts, what role the token needs, or whether IMAP reaches one; its shared-mailbox help pages are gone.
+    Options: (1) try it against the company's Zoho once an API client exists, a short test; (2) if that fails, a
+    rule forwards the shared address to a mailbox the system owns, read through the documented API or IMAP.
+    Proposed: (1), with (2) as the fallback. **(Claude)**
 
 ### Open questions
 
