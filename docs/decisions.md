@@ -175,26 +175,76 @@ owner proposal, which the owner asked for on 2026-12-01.
    too: a binding ties an event to the body (a wake), the constructor (a creation), or an automation. **(owner,
    2026-12-10)** So the creation table (item 8) and the wake declarations (item 21) are a template's creation and
    wake bindings. A template's own creation bindings are static, since no run of it exists yet; a parent binding a
-   subtemplate is a creation binding added by a run. **(Claude; consequence, 2026-12-16)** Needs discussion to fit
-   everything else; the owner asked for the current shape (2026-12-16). Claude's:
-   1. A subtemplate is any published template whose runs another run starts, as its children. Subtasks are a run's
-      own tasks; a piece with its own logic, wakes, or use elsewhere (a POS build, used by the store opening and by a
-      replacement ticket) is a subtemplate instead.
-   2. A run starts a child through a creation binding it adds: on an event (all hardware delivered starts the
-      install scheduling), or at once from its constructor or body, a binding that fires immediately.
-   3. The child's input fields are filled from the parent's attributes, read through the parent as a data source
-      (each run has its own, decision 21), so they stay linked: the opening date moving reaches the child like any
-      source change.
-   4. The parent claims each child's state when binding it, so a child finishing is an event the parent can wake on
-      or bind to; item 32 already lets that wake through, the parent being earlier in the trace.
-   5. Each child keeps its own template version and migrates on its own (item 18). A replay never starts a second
-      child: a creation binding that already fired is reattached to the child it made, as a replay reuses the email
-      a run started from.
-   6. A child relies on its parent (item 35), so a parent archived because its record was truly deleted archives
-      its open children.
-   7. Open: whether a parent can close while children are open: (1) it waits until they finish; (2) closing it
-      cancels them; (3) they carry on alone. Proposed: (1), as default behaviour a template can override, like item
-      35's archiving.
+   subtemplate is a creation binding in the parent's register, static or added by a run. **(Claude; consequence,
+   2026-12-16)** Needs discussion to fit everything else; the owner asked for the current shape (2026-12-16), then
+   for it in code (2026-12-17). Claude's:
+
+   ```python
+   class PosBuild(Template):  # runs alone ("New from template") or as a subtemplate
+       store = Input(Store)
+       ready_by = Input(date)
+
+
+   class StoreOpening(Template):
+       store = Input(Store)
+       install_date = LiveInput(date)
+
+       pos = Subtemplate(PosBuild, store=store, ready_by=install_date - timedelta(days=2))
+       signage = Subtemplate(SignageOrder, store=store)
+       kitchen = Subtemplate(KitchenSetup, store=store)
+
+       wakes = [pos.state]
+       bindings = {signage: [scheduler.at(store.opening_date, -timedelta(days=45))]}
+
+       def construct(self) -> Self | Decline:
+           delivery = self.add_task("Receive the hardware", due=self.store.opening_date - timedelta(days=14))
+           self.bind(self.pos, [delivery.completed])
+           if self.store.has_kitchen:
+               self.kitchen.start()
+           return self
+   ```
+
+   1. A subtemplate is any published template whose runs another run starts, as its children; it needs nothing to
+      be one. Subtasks are a run's own tasks; a piece with its own logic, wakes, or use elsewhere (a POS build, used
+      by the store opening and by a replacement ticket) is a subtemplate instead.
+   2. `Subtemplate(...)` declares a slot: a named place for one child run, as an input field is for one record. On
+      the class it names the child's attributes (`pos.state`) for wakes and bindings; on a run it's the child, its
+      attributes unset until it starts (item 17), so `self.pos.ready_by` reads the child (item 13).
+   3. Its keyword arguments fill the child's input fields. A parent attribute, offset allowed (decision 21), is
+      linked, read through the parent as a data source, so the install date moving reaches the child like any
+      source change; a plain value is fixed. A hand change to a linked input detaches it (item 6). The child sees
+      only its input fields, never its parent, so it runs the same started alone.
+   4. A slot is a binding target like an automation: statically in `bindings`, from the constructor with
+      `self.bind(...)` (conditionally, or on a task the constructor made), or at once with `start()`. `bindings`
+      maps each target to its declarations, in the mapping-or-list form of `wakes` (item 21); `@on(...)` adds a
+      method's entry (item 43). The register's shape is Claude's call, not settled before.
+   5. A slot starts at most one child: once started, its bindings are spent and later events or `start()` calls do
+      nothing, so `start()` is safe in a body that reruns. In a constructor it only records the start, which the
+      scaffolding makes after the creation commits, so constructors still don't act (item 18, amendment 2).
+   6. The parent wakes on a child only by declaring it (`wakes = [pos.state]`, or a binding on
+      `pos.state == "closed"`), declarations being the wakes (item 21); item 32 lets it through, the child being
+      another run. This replaces the earlier automatic claim of the child's state.
+   7. A child is created in its own process and transaction after the parent's commits (item 32), so its
+      constructor declining doesn't break the parent's contract (item 5): the slot's state reads declined, with the
+      reason logged, and the parent can bind on it.
+   8. The slot's link to its child is an ordinary attribute of the parent, played back on a restore or migration,
+      and replays start nothing (item 18, amendment 2), so no second child is made. Each child keeps its own
+      template version and migrates on its own.
+   9. A child's linked inputs reach the same records as its parent's, so a truly deleted store archives both under
+      item 35, and a parent deleted for good leaves its children's linked inputs without data, archiving them by the
+      same rule. This replaces the earlier rule that a child relies on its parent.
+   10. Rejected: binding a subtemplate with no slot, leaving nothing to name for wakes, reading or reattaching; and
+       the child naming its parent, which a POS build used by two templates and alone can't do.
+   11. Open: a child starts on its template's latest published version, as a scheduled run does (item 9). So
+       publishing a version that drops or retypes an input field a published parent fills, or adds a required one,
+       is refused, naming those parents, and a parent's fills are checked when it's published; otherwise a child's
+       creation fails after its parent returned `self`. Alternative: the parent pins the child's version, keeping
+       fixes from new children until the parent is republished.
+   12. Open: a slot holds one child; several of one kind (a POS build per register) are deferred until a template
+       needs them, a fixed number being several slots meanwhile.
+   13. Open: whether a parent can close while children are open: (1) it waits until they finish; (2) closing it
+       cancels them; (3) they carry on alone. Proposed: (1), as default behaviour a template can override, like item
+       35's archiving.
 
    **(Claude)**
 8. The creation table: the events that create a run of the template. **(owner, 2026-12-02)** It replaces Claude's list
