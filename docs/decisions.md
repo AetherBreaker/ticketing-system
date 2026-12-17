@@ -140,7 +140,8 @@ owner proposal, which the owner asked for on 2026-12-01.
    Declining returns a sentinel, probably carrying a reason: `Decline("not a termination")`. **(owner leaning,
    2026-12-04)** The reason is logged with the item, so an administrator can see why it created nothing; it's one log
    line. **(Claude; owner approved if cheap, 2026-12-07)** The contract covers creating the run; the body's first run
-   after it is an ordinary wake. **(Claude; owner approved, 2026-12-07)**
+   after it is an ordinary wake. **(Claude; owner approved, 2026-12-07)** The constructor splits into two phases,
+   before and after a person fills the input fields (item 7). **(owner, 2026-12-17)**
 6. The wake body runs on every declared wake event, for what must be recomputed on any of them, with minimal
    boilerplate for simple templates; creation runs the constructor, then the body once. **(owner, 2026-12-02)** In the
    builder, the body only sets things (the run's values; its tasks' dates, assignees and states), so running it again
@@ -185,96 +186,130 @@ owner proposal, which the owner asked for on 2026-12-01.
    only to reach the attributes of the private data sources of the templates in the family. **(owner, 2026-12-17)**
    Subtemplates can also be declared as classes nested in the parent's class body, bound with a decorator as
    automations are; to settle: how a child's inputs bind to the parent's attributes, and whether a child ever needs
-   a run's values to fill its fields. **(owner, 2026-12-17)** Claude's reshaped sketch:
+   a run's values to fill its fields. **(owner, 2026-12-17)** Claude's second sketch: a nested child reads its
+   parent through an imported `parent` reference instead of having inputs; a template from elsewhere gets fills at
+   its binding (`child(PosBuild, store=store)`); each firing of a child binding starts another child; family
+   attributes are read only. **(Claude)** The owner's answers (2026-12-17):
+   1. `children` is a class variable on `Template`, declared as `wakes = [Template.children.state]`: a placeholder
+      for the state of children not yet defined.
+   2. Type parameters can type `parent`: on a nested subtemplate, its parent; on a reusable one, narrowed to a
+      subclass of an existing `Template` subclass, a family of template types.
+   3. Input fields are only for values a person fills in a field when creating a run; anything else is queried
+      from a data source. So a subtemplate never needs inputs filled from its parent's attributes: it queries them,
+      nothing passed. Inputs a subtemplate declares are read by its parent and asked as extra fields on the form
+      when a person creates a run.
+   4. The constructor splits into two phases: one that completes before input fields are shown to a person creating
+      a run, one after. An omitted phase returns `self` by default. Subtemplates varying on values computed in the
+      constructor can then still ask for inputs, and those varying on the person's inputs don't hold up the first
+      phase. The first phase can't declare children relying on the value of a parent's declared input; the second
+      can't declare children that declare inputs of their own.
+   5. A template's inputs can be filled with non-input attributes, which suppresses those inputs, their values being
+      provided; so a reusable template that declares inputs can be a subtemplate in the second phase, as long as all
+      its inputs are provided.
+   6. A child is never recreated: closing and reopening a task or ticket never starts a child again. The sketch's
+      POS build would start at the store opening's creation; waiting for the delivery is pointless.
+   7. Family attributes are read only (approved). A child saves what its parent needs to an attribute of its own;
+      the parent wakes on that attribute and makes the write itself.
+
+   Claude's reshaped sketch:
 
    ```python
-   from automation import Decline, Input, LiveInput, Template, child, children, on, parent, scheduler
+   class StoreTemplate(Template):
+       store = Input(Store)
 
 
-   class PosBuild(Template):  # its own file: runs alone, or as any template's child
+   class PosBuild(Template):  # reusable: runs alone, or as any template's child
        store = Input(Store)
        ready_by = Input(date)
 
 
-   class StoreOpening(Template):
-       store = Input(Store)
+   class StoreOpening(StoreTemplate):
        install_date = LiveInput(date)
 
-       wakes = [children.state]
-       bindings = {
-           child(PosBuild, store=store, ready_by=install_date - timedelta(days=2)): [
-               scheduler.at(install_date, -timedelta(days=14)),
-           ],
-       }
+       wakes = [Template.children.state]
 
-       @on(scheduler.at(store.opening_date, -timedelta(days=45)))
-       class SignageOrder(Template):
-           def construct(self) -> Self | Decline:
-               self.add_task("Order the signs", due=parent.store.opening_date - timedelta(days=30))
+       class SignageOrder(Template["StoreOpening"]):
+           sign_text = Input(str)
+
+           def after_inputs(self) -> Self | Decline:
+               self.add_task("Order the signs", due=Template.parent.store.opening_date - timedelta(days=30))
                return self
 
-       class RegisterSetup(Template):
+       class RegisterSetup(Template["StoreOpening"]):
            register = Input(Register)
 
-       def construct(self) -> Self | Decline:
+       @on(install_date > StoreTemplate.store.opening_date)
+       class LateInstall(Template["StoreOpening"]): ...
+
+       def before_inputs(self) -> Self | Decline:
+           self.start(self.SignageOrder)
+           self.start(PosBuild, store=StoreTemplate.store)
+           return self
+
+       def after_inputs(self) -> Self | Decline:
            for register in self.store.registers:
                self.start(self.RegisterSetup, register=register)
            return self
    ```
 
-   1. A subtemplate is any published template whose runs another run starts, as its children; it needs nothing to
-      be one. Subtasks are a run's own tasks; a piece with its own logic, wakes, or use elsewhere (a POS build, used
-      by the store opening and by a replacement ticket) is a subtemplate instead.
-   2. Two declarations, as for automations (item 43): a class nested in its parent, written for it and bound with
-      `@on(...)`; and a template from elsewhere, bound by a registry entry, `child(PosBuild, ...)`. A nested class
-      isn't published alone: it lives in its parent's file, so it's versioned and migrated with its parent.
-   3. A nested class body can't see the enclosing class body's names (Python's scoping), so inside `SignageOrder`,
-      `store` isn't the store opening's. Options for binding a child's inputs to its parent's attributes: (1) no
-      input: the child reads its parent through `parent`, imported from the automation API as the class-level form
-      of the attribute (item 13), so `parent.store.opening_date` in a declaration or a due date links and
-      `self.parent.store` reads a value; (2) fills at the binding, written in the parent's body, where a decorator
-      and a registry entry are evaluated and the names resolve; (3) the input naming its source inside the child,
-      `Input(Store, link=parent.store)`. Proposed: (1) for nested children, whose inputs are left for what differs
-      per child; (2) for templates from elsewhere, which can't know their parents' attribute names, as `child(...)`,
-      shaped like `remind(to=task.assignees)` (item 20): a reference links, a value is fixed. (3) works only for
-      nested children, a second way beside (2).
-   4. A run's values are needed only for children started per item known only on the run (a register setup per
-      register, equipment per item a hire needs), passed to `self.start(...)`, and more weakly for a value meant to
-      be frozen at the start. Anything else can be a class-level reference, a value computed from several of the
-      parent's being a derived attribute of the parent. No new protocol is needed: declared attributes are already
-      descriptors (item 13), whose class-level references wakes and compounds use, and a plain class variable is a
-      constant, fixed when filled.
-   5. Starting: a static binding (decorator or registry entry), a binding the constructor adds (`self.bind(...)`,
-      on a task it made), or `self.start(...)` at once, from the constructor, the body or a bound automation. Like
-      any binding, each firing starts another child, so a task completed, reopened and completed again starts a
-      second. A child joins `children` once it's created.
-   6. `bindings` maps each target to its declarations, in the mapping-or-list form of `wakes` (item 21); `@on(...)`
-      adds a method's or nested class's entry. The register's shape is Claude's call, not settled before.
-   7. `parent`, `parents` and `children` are class-level references too, so a child declares
-      `parent.install_date` and a parent `children.state`, any child's state; item 32 lets these wakes through, the
-      waking change being another run's.
-   8. A child is created in its own process and transaction after its parent's commits (item 32), so a child's
-      constructor declining doesn't break the parent's contract (item 5): no child is made, and the reason is
-      logged with the parent.
-   9. A replay plays `children` back like any attribute and starts nothing (item 18, amendment 2). A migration's
-      constructor rerun is matched to the children the original constructor started, by template and fills in
-      order; starts left over show in the preview and are made when it's applied, as a fix adding a subtask adds it
-      to open runs (amendment 1).
-   10. A child reads its parent directly, so it relies on it: archiving a parent archives its open children (item
+   8. A subtemplate is any published template whose runs another run starts, as its children. Subtasks are a run's
+      own tasks; a piece with its own logic, wakes, or use elsewhere (a POS build, used by the store opening and by
+      a replacement ticket) is a subtemplate instead.
+   9. `Template.parent`, `Template.parents` and `Template.children` are class-level placeholders and, on a run, the
+      live instances (item 13): a child declares `Template.parent.install_date`, a parent `Template.children.state`,
+      and a due date from `Template.parent.store.opening_date` links. This replaces the imported references.
+   10. `Template` takes the parent's type: `Template["StoreOpening"]` on a nested class, quoted since its parent
+       doesn't exist yet while its body runs; `Template[StoreTemplate | None]` on a reusable one that can also run
+       alone; bare `Template` means any parent or none. Checked with pyright 1.1.414: `self.parent` and
+       `self.parent.store` type through, and it runs. A template whose type leaves out `None` never runs alone, so
+       it isn't offered under "New from template"; a child's parent type is checked when its parent is published.
+       `self.parent.parent` types through the parent's own parameter; `parents` past the first doesn't. A subclass
+       body names inherited attributes through its base (`StoreTemplate.store`), as with `Template.children`, since
+       a class body can't see its bases' names.
+   11. A child starts through `self.start(...)` in either constructor phase, or a binding: `@on(...)` on a nested
+       class, a registry entry for one from elsewhere, or `self.bind(...)` in the constructor. A child binding
+       starts at most one child, so reopening never recreates it; an event-started child is one that may never be
+       needed (an install slipping past the opening). A deliberate repeat is `self.start(...)` in a bound
+       automation. Fills only provide inputs, suppressing their fields: a reference links, a record or value is
+       fixed (the register in a register setup per register).
+   12. A child started during the run, by a binding or a bound automation, has no form, so like the second phase it
+       must have every input filled.
+   13. Created by hand: the first phase runs in the worker (item 32) and builds the form: the template's own inputs,
+       then each child its first phase started, with that child's unfilled inputs in a section of their own, its
+       own first phase run to add its children's. Submitting runs the second phases. Created by a schedule or a
+       queue, both phases run back to back, a child's inputs prefilled like the template's own; one left unfilled
+       fails that creation and alerts an administrator.
+   14. Children started in the constructor are created with their parent, in its transaction, every phase running
+       before the commit; a decline anywhere declines the whole creation, its reason shown to the person or logged.
+       Children started later are separate creations, a decline logged with the parent. This replaces creating
+       every child after its parent commits.
+   15. `bindings` maps each target to its declarations, in the mapping-or-list form of `wakes` (item 21); `@on(...)`
+       adds a method's or nested class's entry. The register's shape is Claude's call, not settled before.
+   16. A replay plays `children` back like any attribute and starts nothing (item 18, amendment 2). A migration's
+       constructor rerun is matched to the children the original constructor started, by template and fills in
+       order; starts left over show in the preview and are made when it's applied, as a fix adding a subtask adds
+       it to open runs (amendment 1).
+   17. A child reads its parent directly, so it relies on it: archiving a parent archives its open children (item
        35).
-   11. Calls: `parents` runs nearest first, so `parents[0]` is `parent`; `children` is empty, not `None`, without
-       children, and only starting a child adds to it. `self.parent` can't be typed as the right template in
-       general, a reusable template having several kinds of parent, so family reads are checked when they run, not
-       by the editor.
-   12. Open: whether family members' attributes can be written, or only read. Proposed: read only. A write would give
-       one attribute two writers in code, its run and a relative, each in its own process, so which value stands
-       would depend on timing; a parent reads a child's state instead of being told.
-   13. Open: a template from elsewhere starts its child on its latest published version, as a scheduled run does
-       (item 9). So publishing a version that drops or retypes an input field a published parent fills, or adds a
-       required one, is refused, naming those parents, and a parent's fills are checked when it's published;
-       otherwise a child's creation fails after its parent returned `self`. Alternative: the parent pins the
-       child's version, keeping fixes from new children until the parent is republished.
-   14. Open: whether a parent can close while children are open: (1) it waits until they finish; (2) closing it
+   18. Calls: the phases are `before_inputs` and `after_inputs`; `parents` runs nearest first, so `parents[0]` is
+       `parent`; `children` is empty, not `None`, without children, and only starting a child adds to it.
+   19. Open: a reusable child needing one input from its parent's form and one from the person (the POS build's
+       store and ready-by date) can't be started: the first phase can't fill from the parent's inputs, and the
+       second can't start a child with an unfilled input. Proposed: a first-phase fill may link to a parent's
+       input, resolved after the form; only reading its value in the first phase is barred. Alternative: the
+       parent declares the ready-by date as its own input and fills both in the second phase, repeating a field the
+       child already declares.
+   20. Open: carrying the first phase to the second, since a person can take minutes over the form and each phase
+       runs in its own short-lived process (item 32): (1) submitting reruns the first phase, then the second, in one
+       process, and if the first now asks for different fields the form comes back with the difference; nothing is
+       stored for an abandoned form, and the first phase runs twice; (2) the first phase's result is saved as a
+       draft run the second continues, which needs clearing when abandoned and can go stale. Proposed: (1), the
+       first phase having no side effects, as constructors already don't act (item 18, amendment 2).
+   21. Open: a reusable child starts on its template's latest published version, as a scheduled run does (item 9).
+       So publishing a version that drops or retypes an input field a published parent fills, or adds a required
+       one, is refused, naming those parents; otherwise a child's creation fails after its parent returned `self`.
+       Alternative: the parent pins the child's version, keeping fixes from new children until it's republished.
+   22. Open: whether a parent can close while children are open: (1) it waits until they finish; (2) closing it
        cancels them; (3) they carry on alone. Proposed: (1), as default behaviour a template can override, like item
        35's archiving.
 
