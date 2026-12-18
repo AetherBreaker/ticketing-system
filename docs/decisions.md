@@ -248,8 +248,10 @@ owner proposal, which the owner asked for on 2026-12-01.
 
 
    class PosBuild(WantsStore):  # reusable: runs alone, or under any parent with a store
-       parent: WantsStore | None
        ready_by = Input(date)
+
+       @family
+       def parent(self) -> WantsStore | None: ...
 
 
    class StoreOpening(WantsStore):
@@ -259,22 +261,28 @@ owner proposal, which the owner asked for on 2026-12-01.
        wakes = [Template.children.state]
 
        class SignageOrder(Template):
-           parent: StoreOpening
            sign_text = Input(str)  # asked on the store opening's form
+
+           @family
+           def parent(self) -> StoreOpening: ...
 
            def construct_after_inputs(self) -> Self | Decline:
                self.add_task("Order the signs", due=Template.parent.store.opening_date - timedelta(days=30))
                return self
 
        class RegisterSetup(Template):
-           parent: StoreOpening
            register = Input(Register)  # always filled by the parent
+
+           @family
+           def parent(self) -> StoreOpening: ...
 
        @on(install_date > WantsStore.store.opening_date)
        class LateInstall(Template):
-           parent: StoreOpening
+           @family
+           def parent(self) -> StoreOpening: ...
 
-       children: Sequence[SignageOrder | RegisterSetup | LateInstall | PosBuild]
+       @family
+       def children(self) -> tuple[SignageOrder | RegisterSetup | LateInstall | PosBuild, ...]: ...
 
        def construct_before_inputs(self) -> Self | Decline:
            self.start(self.SignageOrder)
@@ -290,15 +298,17 @@ owner proposal, which the owner asked for on 2026-12-01.
    17. A subtemplate is any published template whose runs another run starts, as its children. Subtasks are a run's
        own tasks; a piece with its own logic, wakes, or use elsewhere (a POS build, used by the store opening and by
        a replacement ticket) is a subtemplate instead.
-   18. A mixin (8) is a `Template` subclass made to be inherited. It doubles as a parent type: `parent: WantsStore |
-       None` accepts any parent with a store. Prebuilt mixins are repository code added by release, as data
-       sources are (decision 21), so a change to one reaches open runs on deploy, as scaffolding changes do (item
-       18). Mixins written in the editor wait until one is wanted.
+   18. A mixin (8) is a `Template` subclass made to be inherited. It doubles as a parent type: a parent declared as
+       `WantsStore | None` accepts any parent with a store. Prebuilt mixins are repository code added by release,
+       as data sources are (decision 21), so a change to one reaches open runs on deploy, as scaffolding changes do
+       (item 18). Mixins written in the editor wait until one is wanted.
    19. `@constructor_step("before_inputs")` or `("after_inputs")` on a method registers it as a step of that phase.
        Each phase runs every base's steps, the most basic class's first (reverse method resolution order), then
        the template's own phase method; the first decline stops the creation. Registering avoids `super()` chains,
        which a forgotten call breaks silently. A subclass replaces a step by defining a method of the same name;
        two unrelated bases defining one step name is an error at publish, since Python would silently keep one.
+       Registering steps, their order and the first decline stopping the creation: approved. **(owner,
+       2026-12-18)**
    20. Every class-level declaration merges with the bases': attributes, `wakes`, `bindings`, the creation table,
        nested subtemplates. So a class's own `wakes = [...]` adds to its bases' instead of replacing them, unlike a
        plain class attribute, and a template subclassing a published one is created by the same events. Two bases
@@ -307,13 +317,24 @@ owner proposal, which the owner asked for on 2026-12-01.
        `Template`, fixing its parameters at their defaults, so `class PosBuild(WantsStore, Template[WantsStore |
        None])` silently loses the argument, or is rejected for incompatible bases, unless every mixin is generic
        and passes the parameters through. And a parent can't name its nested children in its own bases: "Class
-       definition for StoreOpening depends on itself", through a type alias too. Proposed: annotations in the
-       class body, `parent: StoreOpening`, `parents: tuple[...]` and `children: Sequence[...]`, each declared on
-       its own. `Sequence`, since family attributes are read only (7); a list at runtime. The annotation is the
-       runtime declaration too: Python 3.14 evaluates annotations lazily, so a nested class names its parent
-       unquoted, and the publish check (10) reads it. Without one: any parent or none, untyped. `Template` types
-       the three as `Any` so an annotation can narrow them, and its metaclass gives the class-level placeholders
-       (`Template.children.state`). Checked: no errors, and it runs.
+       definition for StoreOpening depends on itself", through a type alias too. Claude next proposed annotations
+       (`parent: StoreOpening`). **(Claude)** Won't pyright complain about an incompatible override? **(owner,
+       2026-12-18)** It does, except over `Any`: pyright rejects narrowing a mutable attribute ("Variable is
+       mutable so its type is invariant"), so the annotations passed only by `Template` typing the three as `Any`,
+       a template couldn't narrow what a base already narrowed, and `parent: int` passed. Proposed instead: the
+       family attributes are an engine descriptor, read only and covariant in its type, used as a decorator on a
+       stub whose return annotation declares the type, `@family` over `def parent(self) -> StoreOpening: ...`.
+       Checked with pyright 1.1.414: `Template` declares real types (`Template | None`, a tuple of templates); a
+       template narrows them and its subclass narrows them again; `-> int` is rejected as an incompatible
+       override; a nested class names its parent unquoted, Python 3.14 evaluating annotations lazily; on the class
+       the descriptor gives the placeholder (`Template.children.state`). At runtime the engine reads the stub's
+       return annotation, which the publish check (10) checks. Three lines a declaration instead of one; PEP 767's
+       one-line `ReadOnly` annotations would do, but pyright 1.1.414 rejects them on class attributes. **(Claude)**
+       `children` is a list at runtime only so children can be added and removed during the run; the owner almost
+       suggests a descriptor returning a computed tuple on every read, effectively copy-on-read. **(owner leaning,
+       2026-12-18)** The descriptor above gives that: reading `children` returns a fresh tuple of the engine's own
+       list, read only at runtime too, and typed as a tuple like `parents`; a tuple read before `self.start(...)`
+       doesn't hold the new child. **(Claude)**
    22. The phases are `construct_before_inputs` and `construct_after_inputs` (11). A step names its phase in
        `@constructor_step(...)`, a typo caught by the type checker.
    23. A fill passes a value or a reference. `self.store` in a method is the store itself: copied into the child
@@ -345,17 +366,24 @@ owner proposal, which the owner asked for on 2026-12-01.
        it to open runs (amendment 1).
    30. A child reads its parent directly, so it relies on it: archiving a parent archives its open children (item
        35).
-   31. Calls: `parents` runs nearest first, so `parents[0]` is `parent`; `children` is empty, not `None`, without
-       children, and only starting a child adds to it.
-   32. Both phases always run (16); the open point was where the instance lives between them. Each creation runs in
-       a short-lived worker process (item 32), and a person can take minutes over the form, so the process that ran
-       the first phase is gone at submit, with the instance and the children it started. Proposed: submitting runs
-       a fresh instance through both phases and commits, in one process; if the first phase now asks for different
-       fields, its data having changed meanwhile, the form comes back with the difference. The first phase runs
-       twice, harmless since constructors never act (item 18, amendment 2). Alternatives: hold a process open per
-       open form, or save the first phase as a draft, which abandoned forms leave behind.
-   33. Open: 12 and 15 conflict. 12 makes a first-phase fill from an attribute declared as a parent's input an
-       exception; 15 keeps exactly that fill, as a reference resolved after the form (23).
+   31. Calls: `parents` runs nearest first, so `parents[0]` is `parent`; `children` is an empty tuple, not `None`,
+       without children, and only starting a child adds to it.
+   32. Both phases always run (16). The process that ran the first phase is gone at submit (item 32), so Claude
+       proposed rerunning it then. **(Claude)** No: we design the split, so nothing is redone. What the first phase
+       returns matters only as the carrier of what's needed from it: it's serialized (a repr or another helper
+       that serializes and deserializes the template object) and kept in the ephemeral memory of the page holding
+       the form; a form never completed needs none of it. Rerunning is out because the first phase may still do
+       things that mustn't happen twice. It still returns `self`, since a template without inputs defines only the
+       first phase and returns `self` to complete the construction. **(owner, 2026-12-18)** That page is in the
+       person's browser, which the server can't trust (decision 3), so what comes back at submit may be altered:
+       computed values, children, fills, the template itself; pickled, loading it would run code of the sender's
+       choosing. Proposed: plain data (JSON) signed by the server with Django's `signing` (`dumps` and `loads`,
+       keyed by `SECRET_KEY`), which refuses an altered copy with `BadSignature`. Signed isn't hidden: the person
+       can decode it, so a first phase holding something they mustn't see keeps it server-side, under a token the
+       page holds. The state names the template version, so the second phase runs the version the first did, even
+       if a new one is published meanwhile. **(Claude)**
+   33. Claude asked whether 12 or 15 held. **(Claude)** 15 is an exception to 12. **(owner, 2026-12-18)** So a
+       first-phase fill names a parent's input only as a reference (23); using its value there is the exception.
    34. Open: a reusable child starts on its template's latest published version, as a scheduled run does (item 9).
        So publishing a version that drops or retypes an input field a published parent fills, or adds a required
        one, is refused, naming those parents; otherwise a child's creation fails after its parent returned `self`.
